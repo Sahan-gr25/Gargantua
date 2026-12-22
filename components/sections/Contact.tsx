@@ -1,12 +1,28 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Icon from "../Icons";
 import Reveal from "../Reveal";
 import { budgets, projectTypes, site } from "@/lib/content";
 
+type FieldErrors = Partial<Record<"name" | "email" | "message", string>>;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validate(values: { name: string; email: string; message: string }): FieldErrors {
+  const errors: FieldErrors = {};
+  if (values.name.trim().length < 2) errors.name = "Please enter your name.";
+  if (!EMAIL_RE.test(values.email.trim()))
+    errors.email = "Please enter a valid email address.";
+  if (values.message.trim().length < 10)
+    errors.message = "Tell us a little more (at least 10 characters).";
+  return errors;
+}
+
 export default function Contact() {
   const [sent, setSent] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const successRef = useRef<HTMLHeadingElement>(null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -19,6 +35,14 @@ export default function Contact() {
     const projectType = String(data.get("projectType") ?? "");
     const budget = String(data.get("budget") ?? "");
     const message = String(data.get("message") ?? "").trim();
+
+    const nextErrors = validate({ name, email, message });
+    setErrors(nextErrors);
+    const firstInvalid = (Object.keys(nextErrors) as (keyof FieldErrors)[])[0];
+    if (firstInvalid) {
+      form.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus();
+      return;
+    }
 
     const subject = `Project inquiry from ${name}${company ? ` (${company})` : ""}`;
     const body = [
@@ -40,7 +64,17 @@ export default function Contact() {
       subject
     )}&body=${encodeURIComponent(body)}`;
     setSent(true);
+    requestAnimationFrame(() => successRef.current?.focus());
   };
+
+  const clearError = (field: keyof FieldErrors) => {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
+
+  const fieldProps = (field: keyof FieldErrors) => ({
+    "aria-invalid": errors[field] ? true : undefined,
+    "aria-describedby": errors[field] ? `${field}-error` : undefined,
+  });
 
   return (
     <section id="contact" className="section contact">
@@ -48,7 +82,7 @@ export default function Contact() {
       <div className="container">
         <div className="contact-grid">
           <Reveal className="contact-info">
-            <span className="eyebrow">✦ Contact</span>
+            <span className="eyebrow">06 · Contact</span>
             <h2 className="section-title">
               Ready to create your own <span className="grad">gravity?</span>
             </h2>
@@ -114,7 +148,9 @@ export default function Contact() {
                   <span className="success-icon">
                     <Icon name="check" size={30} />
                   </span>
-                  <h3>Transmission received</h3>
+                  <h3 ref={successRef} tabIndex={-1}>
+                    Transmission received
+                  </h3>
                   <p>
                     Your email draft is ready — just hit send in your mail app.
                     If nothing opened, write to us directly at{" "}
@@ -123,13 +159,16 @@ export default function Contact() {
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    onClick={() => setSent(false)}
+                    onClick={() => {
+                      setSent(false);
+                      setErrors({});
+                    }}
                   >
                     Send another message
                   </button>
                 </div>
               ) : (
-                <form className="contact-form" onSubmit={handleSubmit}>
+                <form className="contact-form" onSubmit={handleSubmit} noValidate>
                   <div className="form-row">
                     <div className="field">
                       <label htmlFor="name">Full name</label>
@@ -140,7 +179,15 @@ export default function Contact() {
                         placeholder="Ada Lovelace"
                         autoComplete="name"
                         required
+                        aria-required="true"
+                        onInput={() => clearError("name")}
+                        {...fieldProps("name")}
                       />
+                      {errors.name && (
+                        <p className="field-error" id="name-error" role="alert">
+                          {errors.name}
+                        </p>
+                      )}
                     </div>
                     <div className="field">
                       <label htmlFor="email">Work email</label>
@@ -151,7 +198,15 @@ export default function Contact() {
                         placeholder="ada@company.com"
                         autoComplete="email"
                         required
+                        aria-required="true"
+                        onInput={() => clearError("email")}
+                        {...fieldProps("email")}
                       />
+                      {errors.email && (
+                        <p className="field-error" id="email-error" role="alert">
+                          {errors.email}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -199,7 +254,15 @@ export default function Contact() {
                       rows={5}
                       placeholder="What are you building, who is it for, and when do you want to launch?"
                       required
+                      aria-required="true"
+                      onInput={() => clearError("message")}
+                      {...fieldProps("message")}
                     />
+                    {errors.message && (
+                      <p className="field-error" id="message-error" role="alert">
+                        {errors.message}
+                      </p>
+                    )}
                   </div>
 
                   <button type="submit" className="btn btn-primary btn-block">

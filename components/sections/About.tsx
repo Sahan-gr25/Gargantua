@@ -10,7 +10,7 @@ export default function About() {
       <div className="container">
         <div className="about-grid">
           <Reveal className="about-intro">
-            <span className="eyebrow">✦ Who we are</span>
+            <span className="eyebrow">01 · Who we are</span>
             <h2 className="section-title">
               A studio built to <span className="grad">bend expectations</span>
             </h2>

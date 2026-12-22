@@ -12,7 +12,8 @@ The hero features a real-time WebGL black hole: an event horizon, a procedurally
 - **Accessible** — semantic markup, keyboard-friendly mobile menu, `prefers-reduced-motion` support, focus styles
 - **CSS-only fallback** — a gradient black hole is shown if WebGL is unavailable
 - **No UI framework** — hand-written CSS with design tokens, scroll-reveal animations and pointer-following spotlight cards
-- **Working contact form** — builds a pre-filled `mailto:` email draft (no backend required)
+- **Working contact form** — builds a pre-filled `mailto:` email draft (no backend required), with inline validation errors (`aria-describedby`/`role="alert"`) and focus management
+- **UI/UX polish (redesign pass)** — scroll-spy active nav state + reading-progress bar, skip-to-content link, keyboard-friendly mobile menu (scroll lock, Escape closes and restores focus, auto-close on desktop resize), hero text scrim + glass stat panel for guaranteed contrast over the 3D scene, unified gold palette for Work visuals, 48px touch targets, brighter AA-contrast muted text, and a 3D loop that pauses on hidden tabs / throttles past the hero to save battery
 
 ## Page sections
 

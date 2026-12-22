@@ -5,16 +5,22 @@
 :root {
   --bg: #04040a;
   --bg-2: #070812;
+  --panel: rgba(10, 11, 22, 0.82);
   --text: #f5f2ec;
-  --muted: #a6a8bd;
-  --muted-2: #7d8097;
+  /* Redesign: brighter muted tones pass WCAG AA on the dark background
+     (previously #7d8097 was below 4.5:1 for body-size text). */
+  --muted: #b8bbcf;
+  --muted-2: #9aa0b8;
   --amber: #ffb347;
   --orange: #ff7a18;
   --gold: #ffe3b0;
-  --line: rgba(255, 255, 255, 0.08);
+  --danger: #ff8a7a;
+  --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 179, 71, 0.36);
-  --card: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+  /* Redesign: more opaque cards so text never sits on the 3D scene */
+  --card: linear-gradient(180deg, rgba(22, 22, 38, 0.92), rgba(11, 12, 24, 0.9));
   --radius: 20px;
+  --radius-sm: 14px;
   --shadow-card: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
   --container: 1180px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -214,9 +220,25 @@ svg {
 
 .section {
   position: relative;
-  padding: clamp(4.5rem, 8vw, 7.5rem) 0;
+  /* Redesign: tighter, consistent rhythm (was up to 7.5rem, leaving
+     large empty bands between sections) */
+  padding: clamp(4rem, 6.5vw, 6rem) 0;
   overflow: hidden;
-  scroll-margin-top: 70px;
+  scroll-margin-top: 76px;
+}
+
+/* Redesign: content sections get a soft dark backdrop so copy stays
+   readable over the fixed 3D canvas, with a hairline gradient divider */
+.section:not(.hero) {
+  background: linear-gradient(180deg, rgba(5, 6, 13, 0.42), rgba(5, 6, 13, 0.62));
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 179, 71, 0.18),
+      transparent
+    )
+    1;
 }
 
 .section > .container {
@@ -334,6 +356,8 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
+  /* Redesign: 48px minimum touch target */
+  min-height: 48px;
   padding: 0.88rem 1.55rem;
   border-radius: 999px;
   font-weight: 600;
@@ -379,6 +403,7 @@ svg {
 }
 
 .btn-sm {
+  min-height: 42px;
   padding: 0.62rem 1.15rem;
   font-size: 0.88rem;
 }
@@ -601,6 +626,54 @@ svg {
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* Redesign: scroll-spy active link + reading progress bar */
+.nav-links a.is-active {
+  color: var(--gold);
+  background: rgba(255, 179, 71, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 179, 71, 0.22);
+}
+
+.nav-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+}
+
+.nav-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--orange));
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* Redesign: skip link (first focusable element, visible only on focus) */
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0 0 12px 12px;
+  background: var(--amber);
+  color: #1a0e02;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus-visible {
+  top: 0;
+}
+
+main:focus {
+  outline: none;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
@@ -664,6 +737,36 @@ svg {
   max-width: 680px;
 }
 
+/* Redesign: left scrim guarantees text contrast where the disk crosses
+   the copy, without dimming the black hole itself */
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(4, 4, 10, 0.72) 0%,
+    rgba(4, 4, 10, 0.45) 42%,
+    transparent 68%
+  );
+}
+
+.hero .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-note {
+  color: var(--muted-2);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  margin: -1.2rem 0 2.2rem;
+}
+
+.hero-note span {
+  color: var(--amber);
+}
+
 .hero h1 {
   font-family: var(--font-display), sans-serif;
   font-size: clamp(2.6rem, 5vw, 4.4rem);
@@ -693,6 +796,16 @@ svg {
   display: flex;
   flex-wrap: wrap;
   gap: 1.4rem 2.4rem;
+  /* Redesign: stats sit in a glass panel so they read as one unit
+     instead of floating text over the star field */
+  width: fit-content;
+  max-width: 100%;
+  padding: 1.1rem 1.5rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(6, 7, 16, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .hero-stat {
@@ -725,6 +838,7 @@ svg {
   left: 50%;
   bottom: 1.9rem;
   transform: translateX(-50%);
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -733,6 +847,14 @@ svg {
   text-transform: uppercase;
   color: var(--muted-2);
   white-space: nowrap;
+  text-decoration: none;
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  transition: color 0.2s ease;
+}
+
+.scroll-hint:hover {
+  color: var(--amber);
 }
 
 .scroll-mouse {
@@ -896,7 +1018,7 @@ svg {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 1.9rem 1rem;
-  background: linear-gradient(180deg, rgba(20, 18, 30, 0.72), rgba(10, 10, 20, 0.6));
+  background: linear-gradient(180deg, rgba(24, 22, 36, 0.94), rgba(12, 13, 24, 0.92));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1020,31 +1142,33 @@ svg {
   background: radial-gradient(120% 100% at 20% 0%, var(--bg-a) 0%, var(--bg-b) 58%, #04040b 100%);
 }
 
+/* Redesign: one unified gold/amber family for all three visuals
+   (the old blue/purple/pink "balloon planets" clashed with the brand) */
 .work-nova {
-  --orb-1: #dfe4ff;
-  --orb-2: #7c6bff;
-  --orb-3: #16b8e8;
-  --orb-glow: rgba(110, 110, 255, 0.55);
-  --bg-a: #1b1b4d;
-  --bg-b: #07071a;
+  --orb-1: #fff6dd;
+  --orb-2: #ffcf87;
+  --orb-3: #c25a08;
+  --orb-glow: rgba(255, 170, 60, 0.5);
+  --bg-a: #2a1c0d;
+  --bg-b: #090604;
 }
 
 .work-orbit {
   --orb-1: #fff3cf;
   --orb-2: #ffb347;
   --orb-3: #e2560c;
-  --orb-glow: rgba(255, 150, 50, 0.5);
+  --orb-glow: rgba(255, 150, 50, 0.55);
   --bg-a: #3a2312;
   --bg-b: #0b0705;
 }
 
 .work-pulsar {
-  --orb-1: #ffe0ef;
-  --orb-2: #ff5fa2;
-  --orb-3: #7b2ff7;
-  --orb-glow: rgba(255, 95, 162, 0.5);
-  --bg-a: #34103a;
-  --bg-b: #0a0512;
+  --orb-1: #ffffff;
+  --orb-2: #ffd9a0;
+  --orb-3: #9a4a06;
+  --orb-glow: rgba(255, 190, 90, 0.5);
+  --bg-a: #241708;
+  --bg-b: #070604;
 }
 
 .work-stars {
@@ -1062,45 +1186,70 @@ svg {
     radial-gradient(1px 1px at 68% 46%, rgba(255, 255, 255, 0.5), transparent);
 }
 
+/* Redesign: mini black holes — black orb, photon ring, tilted disk,
+   lensed halo above/below — matching the hero artwork */
+.work-halo {
+  position: absolute;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 52%,
+    var(--orb-glow) 62%,
+    transparent 78%
+  );
+  filter: blur(10px);
+  opacity: 0.55;
+  z-index: 0;
+}
+
 .work-ring {
   position: absolute;
-  width: 70%;
-  aspect-ratio: 3.6 / 1;
+  width: 74%;
+  aspect-ratio: 3.4 / 1;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.32);
-  border-top-color: var(--orb-2);
-  border-bottom-color: var(--orb-3);
-  transform: rotate(-20deg);
-  filter: drop-shadow(0 0 10px var(--orb-glow));
+  border-top: 2.5px solid var(--orb-1);
+  border-left: 2px solid var(--orb-2);
+  border-right: 2px solid var(--orb-2);
+  border-bottom: 2px solid var(--orb-3);
+  transform: rotate(-16deg);
+  filter: drop-shadow(0 0 12px var(--orb-glow));
   transition: transform 0.6s var(--ease);
+  z-index: 2;
+}
+
+.work-ring-back {
   z-index: 0;
+  opacity: 0.45;
+  transform: rotate(-16deg) scaleY(0.7) translateY(-34%);
 }
 
 .work-orb {
   position: relative;
   z-index: 1;
-  width: 33%;
+  width: 31%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 30%,
-    var(--orb-1) 0%,
-    var(--orb-2) 28%,
-    var(--orb-3) 55%,
-    #060612 82%
-  );
+  background: #000;
   box-shadow:
-    0 0 70px var(--orb-glow),
-    inset -14px -18px 34px rgba(0, 0, 0, 0.55);
+    0 0 0 2.5px var(--orb-2),
+    0 0 0 6px rgba(255, 170, 60, 0.18),
+    0 0 60px var(--orb-glow),
+    inset 0 0 24px #000;
   transition: transform 0.6s var(--ease);
 }
 
 .work-card:hover .work-ring {
-  transform: rotate(-20deg) scale(1.12);
+  transform: rotate(-16deg) scale(1.1);
+}
+
+.work-card:hover .work-ring-back {
+  transform: rotate(-16deg) scaleY(0.7) translateY(-34%) scale(1.1);
 }
 
 .work-card:hover .work-orb {
-  transform: scale(1.07);
+  transform: scale(1.06);
 }
 
 .work-index {
@@ -1407,7 +1556,7 @@ svg {
 
 .contact-card {
   padding: clamp(1.5rem, 3vw, 2.2rem);
-  background: linear-gradient(180deg, rgba(18, 18, 32, 0.78), rgba(9, 10, 20, 0.72));
+  background: linear-gradient(180deg, rgba(22, 22, 38, 0.95), rgba(11, 12, 24, 0.94));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -1497,6 +1646,45 @@ svg {
   font-size: 0.78rem;
   line-height: 1.5;
   text-align: center;
+}
+
+/* Redesign: inline validation feedback tied to fields via aria-describedby */
+.field-error {
+  color: var(--danger);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.field-error::before {
+  content: "!";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #2a0d08;
+  background: var(--danger);
+}
+
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-color: rgba(255, 138, 122, 0.65);
+}
+
+.field input[aria-invalid="true"]:focus,
+.field textarea[aria-invalid="true"]:focus {
+  border-color: rgba(255, 138, 122, 0.9);
+  box-shadow: 0 0 0 4px rgba(255, 138, 122, 0.14);
+}
+
+.form-success h3:focus {
+  outline: none;
 }
 
 .form-success {
@@ -1707,6 +1895,10 @@ svg {
     border-bottom: 1px solid var(--line);
   }
 
+  .nav-mobile a.is-active {
+    color: var(--amber);
+  }
+
   .nav-mobile .btn {
     margin-top: 1.1rem;
   }
@@ -1726,6 +1918,22 @@ svg {
 
   .hero h1 {
     margin-top: 1.1rem;
+  }
+
+  /* Redesign: on mobile the copy sits at the bottom, so the scrim
+     darkens the lower half instead of the left edge */
+  .hero-scrim {
+    background: linear-gradient(
+      180deg,
+      transparent 30%,
+      rgba(4, 4, 10, 0.55) 52%,
+      rgba(4, 4, 10, 0.88) 78%,
+      var(--bg) 100%
+    );
+  }
+
+  .hero-stats {
+    width: 100%;
   }
 }
 

@@ -9,7 +9,7 @@ export default function Work() {
       <div className="section-glow glow-left" aria-hidden="true" />
       <div className="container">
         <Reveal className="section-head">
-          <span className="eyebrow">✦ Selected work</span>
+          <span className="eyebrow">03 · Selected work</span>
           <h2 className="section-title">
             Products in <span className="grad">stable orbit</span>
           </h2>
@@ -24,9 +24,11 @@ export default function Work() {
             <Reveal key={project.title} delay={index * 100}>
               <SpotlightCard className="card work-card">
                 <div className={`work-visual work-${project.variant}`} aria-hidden="true">
+                  <span className="work-halo" />
                   <span className="work-stars" />
-                  <span className="work-ring" />
+                  <span className="work-ring work-ring-back" />
                   <span className="work-orb" />
+                  <span className="work-ring" />
                   <span className="work-index">{project.index}</span>
                   <span className="work-metric">
                     <strong>{project.metric}</strong>

@@ -7,7 +7,7 @@ export default function Stack() {
     <section id="stack" className="section stack">
       <div className="container">
         <Reveal className="section-head center">
-          <span className="eyebrow">✦ Our toolkit</span>
+          <span className="eyebrow">05 · Our toolkit</span>
           <h2 className="section-title">
             Modern tools, <span className="grad">battle-tested</span>
           </h2>

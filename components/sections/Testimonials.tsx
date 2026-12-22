@@ -9,7 +9,7 @@ export default function Testimonials() {
       <div className="section-glow glow-left" aria-hidden="true" />
       <div className="container">
         <Reveal className="section-head">
-          <span className="eyebrow">✦ Client signals</span>
+          <span className="eyebrow">Client signals</span>
           <h2 className="section-title">
             Trusted by teams who <span className="grad">ship boldly</span>
           </h2>

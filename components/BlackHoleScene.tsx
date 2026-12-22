@@ -506,9 +506,29 @@ export default function BlackHoleScene() {
     let lastDim = -1;
     let lastFrame = performance.now();
     const startTime = lastFrame;
+    let frameCount = 0;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+
+      // UX/performance: never burn GPU on a hidden tab...
+      if (document.hidden) {
+        lastFrame = now;
+        return;
+      }
+      // ...and throttle hard once the hero is gone (the scene is only a
+      // faint backdrop under the dim overlay from then on).
+      const scrollYNow = window.scrollY;
+      if (scrollYNow > viewportH * 1.15) {
+        frameCount++;
+        if (frameCount % 24 !== 0) {
+          lastFrame = now;
+          return;
+        }
+      } else {
+        frameCount = 0;
+      }
+
       const dt = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
       lastFrame = now;
       const elapsed = Math.max((now - startTime) / 1000, 0);
@@ -555,8 +575,9 @@ export default function BlackHoleScene() {
       planet.position.set(Math.cos(pa) * pr, 0.78 + pz * 0.17, pz);
       planet.rotation.y = pa * 1.4;
 
-      // Dim overlay once the hero scrolls away
-      const dim = THREE.MathUtils.smoothstep(h, 0.26, 0.92);
+      // Dim overlay once the hero scrolls away (fully covering by ~55% scroll
+      // so the disk never competes with section text)
+      const dim = THREE.MathUtils.smoothstep(h, 0.2, 0.62);
       if (Math.abs(dim - lastDim) > 0.004) {
         lastDim = dim;
         dimEl.style.opacity = dim.toFixed(3);

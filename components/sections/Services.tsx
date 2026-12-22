@@ -9,7 +9,7 @@ export default function Services() {
       <div className="section-glow glow-right" aria-hidden="true" />
       <div className="container">
         <Reveal className="section-head">
-          <span className="eyebrow">✦ What we do</span>
+          <span className="eyebrow">02 · What we do</span>
           <h2 className="section-title">
             Capabilities engineered for{" "}
             <span className="grad">escape velocity</span>

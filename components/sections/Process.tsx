@@ -8,7 +8,7 @@ export default function Process() {
       <div className="section-glow glow-right" aria-hidden="true" />
       <div className="container">
         <Reveal className="section-head center">
-          <span className="eyebrow">✦ How we work</span>
+          <span className="eyebrow">04 · How we work</span>
           <h2 className="section-title">
             From first signal to <span className="grad">liftoff</span>
           </h2>

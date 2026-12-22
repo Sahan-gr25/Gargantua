@@ -15,9 +15,12 @@ export default function HomePage() {
   return (
     <>
       <BlackHoleScene />
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <div className="site">
         <Navbar />
-        <main>
+        <main id="main" tabIndex={-1}>
           <Hero />
           <Marquee />
           <About />

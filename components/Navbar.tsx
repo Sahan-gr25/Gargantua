@@ -1,44 +1,117 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import { navLinks } from "@/lib/content";
+
+const SECTION_IDS = navLinks.map((link) => link.href.replace("#", ""));
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState("");
+  const [progress, setProgress] = useState(0);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
+  const close = useCallback(() => setOpen(false), []);
+
+  /* Scrolled state + reading progress (single rAF-throttled listener) */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(y / max, 1) : 0);
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
+  /* Scroll-spy: highlight the section currently in view */
+  useEffect(() => {
+    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => el !== null
+    );
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActive(entry.target.id);
+        });
+      },
+      { rootMargin: "-38% 0px -52% 0px", threshold: 0 }
+    );
+    sections.forEach((section) => io.observe(section));
+    return () => io.disconnect();
+  }, []);
+
+  /* Mobile menu: Escape closes + restores focus, body scroll locks,
+     and the menu closes itself if the viewport grows to desktop size */
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth > 900) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
   }, [open]);
-
-  const close = () => setOpen(false);
 
   return (
     <header className={`nav ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""}`}>
       <div className="container nav-inner">
-        <a href="#top" className="nav-brand" aria-label="Gargantua Software Solutions — home" onClick={close}>
+        <a
+          href="#top"
+          className="nav-brand"
+          aria-label="Gargantua Software Solutions — home"
+          onClick={close}
+        >
           <Logo id="nav-logo" />
         </a>
 
         <nav className="nav-links" aria-label="Primary">
-          {navLinks.map((link) => (
-            <a key={link.href} href={link.href} onClick={close}>
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const id = link.href.replace("#", "");
+            const isActive = active === id;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                className={isActive ? "is-active" : undefined}
+                aria-current={isActive ? "true" : undefined}
+                onClick={close}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="nav-actions">
@@ -46,6 +119,7 @@ export default function Navbar() {
             Start a project
           </a>
           <button
+            ref={toggleRef}
             type="button"
             className="nav-toggle"
             aria-expanded={open}
@@ -60,12 +134,25 @@ export default function Navbar() {
         </div>
       </div>
 
+      <div className="nav-progress" aria-hidden="true">
+        <span style={{ transform: `scaleX(${progress})` }} />
+      </div>
+
       <div id="mobile-menu" className="nav-mobile" hidden={!open}>
-        {navLinks.map((link) => (
-          <a key={link.href} href={link.href} onClick={close}>
-            {link.label}
-          </a>
-        ))}
+        {navLinks.map((link) => {
+          const id = link.href.replace("#", "");
+          return (
+            <a
+              key={link.href}
+              href={link.href}
+              className={active === id ? "is-active" : undefined}
+              aria-current={active === id ? "true" : undefined}
+              onClick={close}
+            >
+              {link.label}
+            </a>
+          );
+        })}
         <a href="#contact" className="btn btn-primary" onClick={close}>
           Start a project
         </a>
