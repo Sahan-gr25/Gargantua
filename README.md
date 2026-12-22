@@ -2,14 +2,14 @@
 
 An interactive 3D company website for **Gargantua Software Solutions** — built with **Next.js** and **Three.js**, themed around a golden-black-hole / galaxy aesthetic.
 
-The whole page is layered over one real-time WebGL black hole: an event horizon, a procedurally shaded accretion disk, gravitational-lensing arcs, a photon ring, a drifting planet and a 2,000+ star field with bloom post-processing. The scene is choreographed to your scroll (hero → manifesto → lab → content) and reacts to pointer movement and drag.
+The whole page is layered over one real-time WebGL black hole: the **"Black Hole" 3D model by Nestaeric** (CC BY 4.0) with a self-lit accretion ring, glowing lensed light arcs, a black event horizon, a drifting planet and a 2,200-star field with bloom post-processing. The scene is choreographed to your scroll (hero → manifesto → lab → content) and reacts to pointer movement and drag.
 
 ## Highlights
 
 - **Immersive scroll choreography** — keyframed camera poses blend between sections; the pinned "manifesto" chapter sequence rotates the black hole live as you scroll, and the 3D loop pauses on hidden tabs and skips post-processing when fully dimmed
 - **Interactive Singularity Lab** — drive the live scene yourself: three physics presets (Gargantua, Eclipse, Quasar), Spin / Heat / Lensing sliders, drag or arrow-key orbit with a live HUD readout, auto-orbit toggle and reset
 - **Multi-layer parallax** — scroll parallax (`data-parallax`), pointer depth parallax (`data-depth`), a cursor glow and 3D-tilt card visuals across the page
-- **Three.js black hole** — custom GLSL simplex-noise shaders, additive blending, HDR bloom (`EffectComposer` + `UnrealBloomPass`)
+- **Three.js black hole** — the FBX model is loaded at runtime with `FBXLoader`, normalised and centred, with self-lit basic materials, additive light arcs, a spinning accretion ring and HDR bloom (`EffectComposer` + `UnrealBloomPass`)
 - **Static export** — `output: "export"`, deployable to GitHub Pages or any static host
 - **Fully responsive** — dedicated compositions for desktop, tablet and mobile (down to 320px)
 - **Accessible** — semantic markup, skip link, keyboard-friendly full-screen mobile menu (scroll lock, Escape closes and restores focus), scroll-spy nav + reading-progress bar, `prefers-reduced-motion` static fallbacks (including the pinned manifesto), focus styles and 44–48px touch targets
@@ -62,7 +62,9 @@ lib/
   content.ts           all editable text, services, projects, links
   sceneControls.ts     shared live-scene state, presets and slider limits
 public/
-  sample.html          earlier plain-HTML sample page (kept for reference)
+  black-hole/
+    source/black hole.fbx  "Black Hole" 3D model by Nestaeric (CC BY 4.0)
+    textures/              model colour / alpha maps
   .nojekyll            tells GitHub Pages not to run Jekyll
 .github/workflows/
   deploy.yml           builds & deploys ./out to GitHub Pages
@@ -72,10 +74,14 @@ public/
 
 - **Text, services, projects, testimonials, contact details** — edit `lib/content.ts`
 - **Colours, spacing, typography** — edit the custom properties at the top of `app/globals.css`
-- **Black hole look** — shader colours/intensity live in `components/BlackHoleScene.tsx` (`diskUniforms`, `haloUniforms`, bloom settings)
+- **Black hole look** — `tuneModelMaterial()` in `components/BlackHoleScene.tsx` maps the FBX materials to self-lit basic materials; star shader, bloom settings and per-part brightness (ring / light arcs) live in the same file
 - **Scene poses & lab** — camera keyframes and scroll anchors are in `components/BlackHoleScene.tsx`; lab presets, slider limits and default controls live in `lib/sceneControls.ts`
 
 > **Note:** the contact email, phone number, social links, project names and testimonials are placeholders — update them in `lib/content.ts` with your real details.
+
+## Credits
+
+- **"Black Hole" 3D model** by [Nestaeric](https://sketchfab.com/3d-models/black-hole-e410da98b1e545ae2acafaaa53587d) on Sketchfab — licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model was normalised, re-materialled for the site's bloom pipeline and integrated into the scroll-driven scene; the attribution is also shown in the site footer.
 
 ## Deployment (GitHub Pages)
 

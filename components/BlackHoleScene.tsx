@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -9,179 +10,21 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { sceneControls } from "@/lib/sceneControls";
 
 /* ------------------------------------------------------------------ */
-/*  GLSL                                                               */
+/*  Asset                                                              */
 /* ------------------------------------------------------------------ */
 
-// 3D simplex noise — Ian McEwan, Ashima Arts (MIT)
-const NOISE_GLSL = /* glsl */ `
-vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
-vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+// "Black Hole" 3D model by Nestaeric (Sketchfab) — CC Attribution 4.0
+// https://sketchfab.com/3d-models/black-hole-e410da98b1e545ae2acafaaa53587d
+const MODEL_DIR = "/black-hole";
+const MODEL_FILE = `${MODEL_DIR}/source/black%20hole.fbx`;
+const TEXTURE_DIR = `${MODEL_DIR}/textures/`;
 
-float snoise(vec3 v) {
-  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
-  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-  vec3 i  = floor(v + dot(v, C.yyy));
-  vec3 x0 = v - i + dot(i, C.xxx);
-  vec3 g = step(x0.yzx, x0.xyz);
-  vec3 l = 1.0 - g;
-  vec3 i1 = min(g.xyz, l.zxy);
-  vec3 i2 = max(g.xyz, l.zxy);
-  vec3 x1 = x0 - i1 + C.xxx;
-  vec3 x2 = x0 - i2 + C.yyy;
-  vec3 x3 = x0 - D.yyy;
-  i = mod289(i);
-  vec4 p = permute(permute(permute(
-            i.z + vec4(0.0, i1.z, i2.z, 1.0))
-          + i.y + vec4(0.0, i1.y, i2.y, 1.0))
-          + i.x + vec4(0.0, i1.x, i2.x, 1.0));
-  float n_ = 0.142857142857;
-  vec3 ns = n_ * D.wyz - D.xzx;
-  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-  vec4 x_ = floor(j * ns.z);
-  vec4 y_ = floor(j - 7.0 * x_);
-  vec4 x = x_ * ns.x + ns.yyyy;
-  vec4 y = y_ * ns.x + ns.yyyy;
-  vec4 h = 1.0 - abs(x) - abs(y);
-  vec4 b0 = vec4(x.xy, y.xy);
-  vec4 b1 = vec4(x.zw, y.zw);
-  vec4 s0 = floor(b0) * 2.0 + 1.0;
-  vec4 s1 = floor(b1) * 2.0 + 1.0;
-  vec4 sh = -step(h, vec4(0.0));
-  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
-  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
-  vec3 p0 = vec3(a0.xy, h.x);
-  vec3 p1 = vec3(a0.zw, h.y);
-  vec3 p2 = vec3(a1.xy, h.z);
-  vec3 p3 = vec3(a1.zw, h.w);
-  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
-  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-  m = m * m;
-  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
-}
-`;
+/** World-space radius the outer accretion ring is normalised to. */
+const MODEL_RADIUS = 4.95;
 
-const DISK_VERTEX = /* glsl */ `
-varying vec2 vPos;
-void main() {
-  vPos = position.xy;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-const DISK_FRAGMENT = /* glsl */ `
-uniform float uTime;
-uniform float uIntensity;
-uniform vec3 uHot;
-uniform vec3 uMid;
-uniform vec3 uOuter;
-varying vec2 vPos;
-${NOISE_GLSL}
-
-void main() {
-  float r = length(vPos);
-  float ang = atan(vPos.y, vPos.x);
-  float inner = 1.62;
-  float outer = 4.95;
-  float t = clamp((r - inner) / (outer - inner), 0.0, 1.0);
-
-  // Keplerian-style shear: inner lanes orbit faster than outer lanes
-  float spin = uTime * 0.34 / (0.55 + t * 1.85);
-  float a = ang + spin;
-  vec3 pc = vec3(cos(a), sin(a), 0.0);
-
-  float n1 = snoise(pc * 1.35 + vec3(0.0, 0.0, r * 3.3 + uTime * 0.05));
-  float n2 = snoise(pc * 2.75 + vec3(0.0, 0.0, r * 6.8 - uTime * 0.07));
-  float n3 = snoise(pc * 5.40 + vec3(0.0, 0.0, r * 13.2 + uTime * 0.04));
-  float streak = n1 * 0.55 + n2 * 0.30 + n3 * 0.15;
-  streak = smoothstep(-0.38, 0.68, streak + 0.23);
-
-  float heat = pow(1.0 - t, 2.15);
-  float body = 0.17 + 1.12 * heat;
-  float lanes = 0.2 + 1.02 * streak;
-
-  // Doppler beaming — one side of the disk burns brighter
-  float beam = 0.55 + 0.55 * pow(0.5 + 0.5 * cos(ang - 2.25), 1.6);
-
-  float bright = body * lanes * beam;
-
-  float fadeIn  = smoothstep(inner, inner + 0.22, r);
-  float fadeOut = 1.0 - smoothstep(outer - 2.2, outer, r);
-
-  vec3 col = mix(uOuter, uMid, smoothstep(0.06, 0.62, 1.0 - t));
-  col = mix(col, uHot, smoothstep(0.55, 1.0, 1.0 - t) * (0.45 + 0.45 * streak));
-
-  float alpha = fadeIn * fadeOut * clamp(bright, 0.0, 1.0);
-  gl_FragColor = vec4(col * bright * uIntensity, alpha);
-}
-`;
-
-const HALO_FRAGMENT = /* glsl */ `
-uniform float uTime;
-uniform float uIntensity;
-uniform vec3 uHot;
-uniform vec3 uMid;
-varying vec2 vPos;
-${NOISE_GLSL}
-
-void main() {
-  float r = length(vPos);
-  float ang = atan(vPos.y, vPos.x);
-  float inner = 1.74;
-  float outer = 3.15;
-  float t = clamp((r - inner) / (outer - inner), 0.0, 1.0);
-
-  float a = ang + uTime * 0.045;
-  vec3 pc = vec3(cos(a), sin(a), 0.0);
-
-  float n1 = snoise(pc * 1.15 + vec3(0.0, 0.0, r * 4.6 + uTime * 0.03));
-  float n2 = snoise(pc * 2.40 + vec3(0.0, 0.0, r * 9.4 - uTime * 0.05));
-  float n3 = snoise(pc * 4.80 + vec3(0.0, 0.0, r * 16.0 + uTime * 0.04));
-  float streak = smoothstep(
-    -0.34,
-    0.66,
-    n1 * 0.55 + n2 * 0.3 + n3 * 0.15 + 0.22
-  );
-
-  // Lensed light forms arcs above and below the event horizon
-  float arch = pow(abs(sin(ang)), 2.4);
-  float beam = 0.72 + 0.42 * (0.5 + 0.5 * cos(ang - 2.4));
-
-  float radial = exp(-t * 3.5) * (1.0 - smoothstep(0.72, 1.0, t));
-  float glow = arch * radial * (0.2 + 1.22 * streak) * beam;
-
-  // Thin photon ring hugging the silhouette
-  float ring = exp(-pow((r - 1.79) / 0.042, 2.0)) * (0.72 + 0.28 * sin(ang * 3.0 + uTime * 0.6));
-  // Soft outer haze
-  float haze = arch * exp(-t * 1.6) * 0.06;
-
-  float total = glow * 1.42 + ring * 0.55 + haze;
-  vec3 col = mix(uMid, uHot, clamp(glow * 1.55 + ring * 0.9, 0.0, 1.0));
-  float alpha = clamp(total * uIntensity * 0.62, 0.0, 1.0);
-  gl_FragColor = vec4(col * total * uIntensity * 0.82, alpha);
-}
-`;
-
-const BACKDROP_VERTEX = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-const BACKDROP_FRAGMENT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vec2 p = vUv - 0.5;
-  float d = length(p) * 2.0;
-  float g = pow(smoothstep(1.0, 0.0, d), 3.2);
-  vec3 col = mix(vec3(0.08, 0.025, 0.0), vec3(0.7, 0.26, 0.05), g);
-  gl_FragColor = vec4(col * g * 0.2, g * 0.2);
-}
-`;
+/* ------------------------------------------------------------------ */
+/*  Star field GLSL                                                    */
+/* ------------------------------------------------------------------ */
 
 const STAR_VERTEX = /* glsl */ `
 uniform float uTime;
@@ -294,6 +137,129 @@ function screenToWorldZ0(
 }
 
 /* ------------------------------------------------------------------ */
+/*  FBX material tuning                                                */
+/* ------------------------------------------------------------------ */
+
+type TunedMaterials = {
+  ring: THREE.MeshBasicMaterial | null;
+  ringBase: THREE.MeshBasicMaterial[];
+  lights: THREE.MeshBasicMaterial[];
+};
+
+function toBasic(
+  source: THREE.MeshPhongMaterial,
+  params: THREE.MeshBasicMaterialParameters
+) {
+  const mat = new THREE.MeshBasicMaterial(params);
+  mat.name = source.name;
+  return mat;
+}
+
+/**
+ * The Sketchfab FBX uses lit Phong materials with baked glow maps. Inside our
+ * bloom pipeline a self-lit (basic) material set reproduces the luminous white
+ * gold look, and gives the Lab direct control over brightness per part.
+ */
+function tuneModelMaterial(
+  source: THREE.Material | undefined,
+  out: TunedMaterials
+): THREE.Material | undefined {
+  if (!source) return source;
+  const phong = source as THREE.MeshPhongMaterial;
+  const name = source.name || "";
+  const map = phong.map ?? null;
+  const alphaMap = phong.alphaMap ?? null;
+
+  if (name === "ring") {
+    const mat = toBasic(phong, {
+      map,
+      alphaMap,
+      color: 0xffffff,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: true,
+      opacity: 1,
+    });
+    out.ring = mat;
+    return mat;
+  }
+
+  if (name === "ring2") {
+    const mat = toBasic(phong, {
+      color: 0xffffff,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: true,
+      opacity: 1,
+    });
+    out.ringBase.push(mat);
+    return mat;
+  }
+
+  if (name.includes("light")) {
+    const mat = toBasic(phong, {
+      map,
+      alphaMap,
+      color: 0xffffff,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: true,
+      opacity: 1,
+    });
+    out.lights.push(mat);
+    return mat;
+  }
+
+  if (
+    name.includes("black") ||
+    name.includes("center") ||
+    name.includes("distortion")
+  ) {
+    return toBasic(phong, {
+      color: 0x000000,
+      transparent: phong.transparent,
+      alphaMap,
+      side: phong.side,
+      depthWrite: true,
+    });
+  }
+
+  return source;
+}
+
+function disposeMaterial(material: THREE.Material) {
+  const rec = material as unknown as Record<string, unknown>;
+  for (const key of [
+    "map",
+    "alphaMap",
+    "emissiveMap",
+    "bumpMap",
+    "normalMap",
+    "specularMap",
+    "aoMap",
+    "lightMap",
+  ]) {
+    const tex = rec[key] as THREE.Texture | undefined;
+    if (tex && typeof tex.dispose === "function") tex.dispose();
+  }
+  material.dispose();
+}
+
+function disposeHierarchy(root: THREE.Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry) mesh.geometry.dispose();
+    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(mat)) mat.forEach(disposeMaterial);
+    else if (mat) disposeMaterial(mat);
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -344,76 +310,23 @@ export default function BlackHoleScene() {
     const bhGroup = new THREE.Group();
     scene.add(bhGroup);
 
-    // Warm haze behind the hole
-    const backdropMat = new THREE.ShaderMaterial({
-      vertexShader: BACKDROP_VERTEX,
-      fragmentShader: BACKDROP_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), backdropMat);
-    backdrop.position.z = -5;
-    backdrop.renderOrder = 0;
-    bhGroup.add(backdrop);
+    // The FBX model is added here once loaded (scaled in from 0.82 → 1).
+    const modelWrap = new THREE.Group();
+    modelWrap.visible = false;
+    bhGroup.add(modelWrap);
 
-    // Event horizon — an opaque black sphere that occludes the far side of the disk
-    const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    const hole = new THREE.Mesh(new THREE.SphereGeometry(1.5, 64, 48), holeMat);
-    hole.renderOrder = 1;
-    bhGroup.add(hole);
+    const tuned: TunedMaterials = { ring: null, ringBase: [], lights: [] };
+    let spinPivot: THREE.Object3D | null = null;
+    let modelLoaded = false;
+    let modelAppear = 0;
 
-    // Accretion disk — flat ring in the XZ plane, custom procedural shader
-    const diskUniforms = {
-      uTime: { value: 0 },
-      uIntensity: { value: 1.16 },
-      uHot: { value: new THREE.Vector3(1.0, 0.82, 0.48) },
-      uMid: { value: new THREE.Vector3(1.0, 0.41, 0.055) },
-      uOuter: { value: new THREE.Vector3(0.36, 0.085, 0.012) },
-    };
-    const diskMat = new THREE.ShaderMaterial({
-      vertexShader: DISK_VERTEX,
-      fragmentShader: DISK_FRAGMENT,
-      uniforms: diskUniforms,
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    const disk = new THREE.Mesh(new THREE.RingGeometry(1.62, 4.95, 256, 24), diskMat);
-    disk.rotation.x = -Math.PI / 2;
-    disk.renderOrder = 2;
-    bhGroup.add(disk);
-
-    // Gravitational lensing halo — vertical arcs + photon ring facing the camera
-    const haloUniforms = {
-      uTime: { value: 0 },
-      uIntensity: { value: 0.96 },
-      uHot: { value: new THREE.Vector3(1.0, 0.82, 0.5) },
-      uMid: { value: new THREE.Vector3(1.0, 0.39, 0.055) },
-    };
-    const haloMat = new THREE.ShaderMaterial({
-      vertexShader: DISK_VERTEX,
-      fragmentShader: HALO_FRAGMENT,
-      uniforms: haloUniforms,
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    const halo = new THREE.Mesh(new THREE.RingGeometry(1.74, 3.15, 256, 12), haloMat);
-    halo.renderOrder = 3;
-    bhGroup.add(halo);
-
-    // Small planet drifting on an inclined orbit
+    // Small procedural planet drifting on an inclined orbit
     const planetMat = new THREE.MeshStandardMaterial({
       color: 0x93a6cf,
       roughness: 0.82,
       metalness: 0.05,
     });
-    const planet = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), planetMat);
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 32, 24), planetMat);
     bhGroup.add(planet);
 
     const diskLight = new THREE.PointLight(0xffb060, 36, 40, 2);
@@ -421,6 +334,82 @@ export default function BlackHoleScene() {
     bhGroup.add(diskLight);
     const ambient = new THREE.AmbientLight(0x2a1c3f, 0.55);
     scene.add(ambient);
+
+    /* ---------------- load the black hole model ---------------- */
+
+    const assetBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    const manager = new THREE.LoadingManager();
+    const loader = new FBXLoader(manager);
+    loader.setResourcePath(`${assetBase}${TEXTURE_DIR}`);
+    THREE.Cache.enabled = true;
+
+    let cancelled = false;
+
+    loader.load(
+      `${assetBase}${MODEL_FILE}`,
+      (fbx) => {
+        if (cancelled) {
+          disposeHierarchy(fbx);
+          return;
+        }
+
+        // The FBX ships with a tiny distant planet — we already orbit our own.
+        const importedPlanet = fbx.getObjectByName("Planet");
+        if (importedPlanet?.parent) importedPlanet.parent.remove(importedPlanet);
+
+        // Normalise: centre on the origin and scale so the outer ring matches
+        // MODEL_RADIUS world units.
+        const box = new THREE.Box3().setFromObject(fbx);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const radius = Math.max(size.x, size.z) / 2 || 1;
+        const k = MODEL_RADIUS / radius;
+
+        const inner = new THREE.Group();
+        inner.scale.setScalar(k);
+        inner.position.copy(center).multiplyScalar(-k);
+        inner.add(fbx);
+        modelWrap.add(inner);
+
+        const ringMeshes: THREE.Mesh[] = [];
+        fbx.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          if (mesh.name === "black_hole_ring") ringMeshes.push(mesh);
+
+          const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const next = source.map((mat) => tuneModelMaterial(mat, tuned));
+          // Old Phong wrappers are no longer needed; textures live on in the
+          // new basic materials.
+          source.forEach((mat) => mat?.dispose());
+          mesh.material = next as THREE.Material | THREE.Material[];
+        });
+
+        // Spin only the accretion ring around the symmetry axis; the lensed
+        // core (dome + inner light arcs) stays steady.
+        if (ringMeshes.length > 0) {
+          const pivot = new THREE.Group();
+          for (const ring of ringMeshes) {
+            const parent = ring.parent ?? fbx;
+            if (!spinPivot) {
+              parent.add(pivot);
+              spinPivot = pivot;
+            }
+            pivot.add(ring);
+          }
+        }
+
+        modelWrap.visible = true;
+        modelLoaded = true;
+        canvas.dataset.bh = "ready";
+      },
+      undefined,
+      (err) => {
+        if (cancelled) return;
+        console.warn("Gargantua: black hole model failed to load", err);
+        canvas.dataset.bh = "error";
+      }
+    );
 
     /* ---------------- star field ---------------- */
 
@@ -488,10 +477,11 @@ export default function BlackHoleScene() {
     /* ---------------- scene element lookups ---------------- */
 
     const aboutEl = document.getElementById("about");
+    const heroEl = document.getElementById("top");
     const labEl = document.getElementById("lab");
     const servicesEl = document.getElementById("services");
-    const pinEl = aboutEl?.querySelector<HTMLElement>(".manifesto-pin") ?? null;
     const labStage = labEl?.querySelector<HTMLElement>(".lab-stage") ?? null;
+    const navEl = document.querySelector<HTMLElement>(".nav");
 
     /* ---------------- poses / layout ---------------- */
 
@@ -525,19 +515,51 @@ export default function BlackHoleScene() {
       view.mobile = mobile;
       view.small = small;
 
+      /*
+       * Portrait screens have a very narrow horizontal field of view, so the
+       * desktop camera distances cropped the ring off both sides. Size the
+       * camera from the viewport instead: the ring is fitted inside a target
+       * pixel diameter and positioned in a reserved band above the hero copy.
+       */
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const targetD = Math.min(w * 0.82, 520, h * 0.56);
+      const mobileCamZ = (MODEL_RADIUS * h) / (targetD * tanHalfFov);
+      const mobileCamY = mobileCamZ * 0.24;
+
+      const heroPadTop = heroEl
+        ? parseFloat(getComputedStyle(heroEl).paddingTop) || h * 0.43
+        : h * 0.43;
+      const navH = navEl ? navEl.getBoundingClientRect().height : 64;
+      const bandTop = navH + 6;
+      const bandBottom = Math.max(heroPadTop - 4, bandTop + 80);
+      const heroRingY = THREE.MathUtils.clamp(
+        (bandTop + bandBottom) / 2,
+        bandTop + 30,
+        bandBottom - 10
+      );
+      const heroPt = screenToWorldZ0(
+        w / 2,
+        heroRingY,
+        mobileCamY,
+        mobileCamZ,
+        w,
+        h,
+        camera.fov
+      );
+
       /* hero */
       Object.assign(
         poses.hero,
         mobile
           ? {
-              bhX: 0,
-              bhY: small ? 2.65 : 2.15,
+              bhX: heroPt.x,
+              bhY: heroPt.y,
               scale: 1,
-              camZ: small ? 18.2 : 15.4,
-              camY: small ? 3.45 : 2.95,
-              tilt: -0.14,
+              camZ: mobileCamZ,
+              camY: mobileCamY,
+              tilt: -0.16,
               yaw: 0,
-              pitch: 0,
+              pitch: 0.22,
               dim: 0,
               glow: 1,
             }
@@ -556,20 +578,31 @@ export default function BlackHoleScene() {
       );
 
       /* manifesto (pinned chapters) */
+      const maniCamZ = mobileCamZ * 1.12;
+      const maniCamY = mobileCamY * 1.12;
+      const maniPt = screenToWorldZ0(
+        w / 2,
+        h * (small ? 0.48 : 0.44),
+        maniCamY,
+        maniCamZ,
+        w,
+        h,
+        camera.fov
+      );
       Object.assign(
         poses.manifesto,
         mobile
           ? {
-              bhX: 0,
-              bhY: small ? 1.55 : 1.2,
-              scale: 0.9,
-              camZ: small ? 17.4 : 14.6,
-              camY: small ? 3.2 : 2.7,
-              tilt: -0.12,
+              bhX: maniPt.x,
+              bhY: maniPt.y,
+              scale: 1,
+              camZ: maniCamZ,
+              camY: maniCamY,
+              tilt: -0.14,
               yaw: 0.12,
-              pitch: 0.02,
-              dim: 0.36,
-              glow: 0.95,
+              pitch: 0.2,
+              dim: 0.12,
+              glow: 1,
             }
           : {
               bhX: 0.05,
@@ -586,18 +619,29 @@ export default function BlackHoleScene() {
       );
 
       /* lab (bhX / bhY are overwritten every frame from the stage position) */
+      const stageRect = labStage?.getBoundingClientRect();
+      const stageW = stageRect && stageRect.width > 0 ? stageRect.width : w * 0.9;
+      const stageH = stageRect && stageRect.height > 0 ? stageRect.height : h * 0.5;
+      const labScale = mobile
+        ? THREE.MathUtils.clamp(
+            Math.min(stageW * 0.86, stageH * 1.35) / targetD,
+            0.55,
+            1.05
+          )
+        : 1;
+
       Object.assign(
         poses.lab,
         mobile
           ? {
               bhX: 0,
               bhY: 0,
-              scale: 1,
-              camZ: small ? 16.4 : 14.2,
-              camY: small ? 3.25 : 2.8,
-              tilt: -0.12,
+              scale: labScale,
+              camZ: mobileCamZ,
+              camY: mobileCamY,
+              tilt: -0.14,
               yaw: 0.3,
-              pitch: 0,
+              pitch: 0.16,
               dim: 0,
               glow: 1.06,
             }
@@ -616,18 +660,27 @@ export default function BlackHoleScene() {
       );
 
       /* regular content sections (canvas hidden behind the dim overlay) */
+      const contentPt = screenToWorldZ0(
+        w / 2,
+        h * 0.42,
+        mobileCamY,
+        mobileCamZ,
+        w,
+        h,
+        camera.fov
+      );
       Object.assign(
         poses.content,
         mobile
           ? {
-              bhX: 0,
-              bhY: 2.0,
+              bhX: contentPt.x,
+              bhY: contentPt.y,
               scale: 1,
-              camZ: 16.5,
-              camY: 3.1,
+              camZ: mobileCamZ,
+              camY: mobileCamY,
               tilt: -0.12,
               yaw: 0.2,
-              pitch: 0,
+              pitch: 0.16,
               dim: 1,
               glow: 1,
             }
@@ -647,12 +700,12 @@ export default function BlackHoleScene() {
 
       view.parallaxX = mobile ? 0.45 : 0.95;
       view.parallaxY = mobile ? 0.3 : 0.45;
-      view.baseBloom = mobile ? 0.48 : 0.56;
+      view.baseBloom = mobile ? 0.46 : 0.56;
 
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
-      const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.6 : 1.9);
+      const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.85);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       composer.setPixelRatio(dpr);
@@ -665,8 +718,10 @@ export default function BlackHoleScene() {
 
     /* ---------------- interaction ---------------- */
 
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const onPointerMove = (e: PointerEvent) => {
+      if (coarsePointer) return;
       pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
     };
@@ -695,7 +750,9 @@ export default function BlackHoleScene() {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (document.hidden) {
+      // Pause the WebGL loop while the tab is hidden or the mobile menu covers
+      // the scene, keeping menu animations smooth on phones.
+      if (document.hidden || navEl?.classList.contains("is-open")) {
         lastFrame = now;
         return;
       }
@@ -822,8 +879,8 @@ export default function BlackHoleScene() {
       const damp = 1 - Math.pow(0.0018, dt);
       pointer.x += (pointer.tx - pointer.x) * damp;
       pointer.y += (pointer.ty - pointer.y) * damp;
-      const px = reducedMotion ? 0 : pointer.x;
-      const py = reducedMotion ? 0 : pointer.y;
+      const px = reducedMotion || coarsePointer ? 0 : pointer.x;
+      const py = reducedMotion || coarsePointer ? 0 : pointer.y;
 
       /* ---------- apply transforms ---------- */
       const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.5) * 0.045;
@@ -843,23 +900,35 @@ export default function BlackHoleScene() {
       camera.position.z = cur.camZ;
       camera.lookAt(0, 0, 0);
 
-      /* ---------- shaders / bloom ---------- */
-      diskUniforms.uTime.value = spinT;
-      haloUniforms.uTime.value = spinT * 0.92;
-      starUniforms.uTime.value = t;
-      disk.rotation.z = spinT * 0.02;
+      /* ---------- model + bloom ---------- */
+      if (modelLoaded) {
+        const grow = reducedMotion ? 0.4 : 1 - Math.pow(0.0016, dt);
+        modelAppear += (1 - modelAppear) * grow;
+        modelWrap.scale.setScalar(0.82 + 0.18 * modelAppear);
+      }
 
-      diskUniforms.uIntensity.value = 1.16 * cur.glow * heatCur;
-      haloUniforms.uIntensity.value = 0.96 * cur.glow * (0.45 + 0.55 * lensCur);
-      halo.scale.setScalar(0.95 + 0.08 * lensCur);
+      // Spin the accretion ring; the lensed core stays still.
+      if (spinPivot) spinPivot.rotation.y = spinT * 0.32;
+
+      // Lab controls → self-lit material brightness.
+      // Defaults (heat = lens = glow = 1) give white-hot rings that bloom.
+      const heat = THREE.MathUtils.clamp((0.35 + 0.65 * heatCur) * cur.glow, 0, 2.2);
+      const lens = THREE.MathUtils.clamp((0.45 + 0.55 * lensCur) * cur.glow, 0, 2.2);
+
+      if (tuned.ring) tuned.ring.color.setRGB(heat, heat * 0.975, heat * 0.93);
+      for (const mat of tuned.ringBase) mat.color.setRGB(heat, heat * 0.975, heat * 0.93);
+      for (const mat of tuned.lights) mat.color.setRGB(lens, lens * 0.975, lens * 0.94);
+
+      starUniforms.uTime.value = t;
+
       bloom.strength =
         view.baseBloom * (0.5 + 0.5 * heatCur) * (0.9 + 0.1 * lensCur) * (0.9 + 0.1 * cur.glow);
 
       // Planet orbit
       const pa = 1.18 + planetT * 0.032;
-      const pr = 3.7;
+      const pr = 5.75;
       const pz = Math.sin(pa) * pr;
-      planet.position.set(Math.cos(pa) * pr, 0.78 + pz * 0.17, pz);
+      planet.position.set(Math.cos(pa) * pr, 0.9 + pz * 0.16, pz);
       planet.rotation.y = pa * 1.4;
 
       /* ---------- dim overlay ---------- */
@@ -880,6 +949,8 @@ export default function BlackHoleScene() {
     /* ---------------- cleanup ---------------- */
 
     return () => {
+      cancelled = true;
+      delete canvas.dataset.bh;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
@@ -887,8 +958,8 @@ export default function BlackHoleScene() {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
         const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else if (mat) mat.dispose();
+        if (Array.isArray(mat)) mat.forEach(disposeMaterial);
+        else if (mat) disposeMaterial(mat);
       });
       composer.dispose();
       renderer.dispose();

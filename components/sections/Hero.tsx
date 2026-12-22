@@ -10,11 +10,6 @@ export default function Hero() {
 
       <div className="container hero-container">
         <div className="hero-inner">
-          <span className="eyebrow hero-eyebrow" data-depth="0.2">
-            <span className="pulse-dot" aria-hidden="true" />
-            Orbital software studio — Colombo → worldwide
-          </span>
-
           <h1 data-depth="0.45">
             We build software
             <br />

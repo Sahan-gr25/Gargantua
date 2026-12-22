@@ -882,18 +882,6 @@ ol[class] {
   padding-top: clamp(0.5rem, 3vh, 2rem);
 }
 
-.hero-eyebrow {
-  padding: 0.5rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(8, 8, 11, 0.5);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: var(--gold);
-  margin-bottom: 1.5rem;
-  letter-spacing: 0.16em;
-}
-
 .hero h1 {
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 600;
@@ -1030,7 +1018,6 @@ ol[class] {
 }
 
 /* Hero entrance */
-.hero-eyebrow,
 .hero h1,
 .hero-lead,
 .hero-actions,
@@ -1038,11 +1025,8 @@ ol[class] {
 .hero-foot {
   animation: riseIn 0.95s var(--ease) both;
 }
-.hero-eyebrow {
-  animation-delay: 0.05s;
-}
 .hero h1 {
-  animation-delay: 0.15s;
+  animation-delay: 0.12s;
 }
 .hero-lead {
   animation-delay: 0.28s;
@@ -3060,6 +3044,26 @@ ol[class] {
 .footer-tag span {
   color: var(--amber);
 }
+.footer-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.footer-credit {
+  font-size: 0.72rem;
+  color: var(--muted);
+  opacity: 0.85;
+}
+.footer-credit a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: rgba(246, 241, 231, 0.3);
+  text-underline-offset: 2px;
+  transition: color 0.25s ease;
+}
+.footer-credit a:hover {
+  color: var(--gold);
+}
 .back-top {
   display: inline-flex;
   align-items: center;
@@ -3215,6 +3219,24 @@ ol[class] {
 }
 
 @media (max-width: 980px) {
+  /* Reserve a clear band at the top of the hero for the 3D black hole.
+     BlackHoleScene reads this padding-top to centre the ring in that band. */
+  .hero {
+    padding-top: clamp(14rem, 40vh, 24rem);
+    padding-top: clamp(14rem, 40svh, 24rem);
+    padding-bottom: 2.2rem;
+  }
+  .hero-container {
+    gap: 1.6rem;
+  }
+  .hero-inner {
+    padding-top: 0;
+  }
+  .hero-meta,
+  .scroll-hint {
+    display: none;
+  }
+
   .lab {
     min-height: 0;
     padding-top: clamp(6.5rem, 12vh, 8rem);
@@ -3322,14 +3344,18 @@ ol[class] {
     padding: clamp(4.5rem, 14vw, 6rem) 0;
   }
 
-  .hero {
-    padding-top: clamp(6.2rem, 15vh, 7.5rem);
-  }
   .hero-scrim {
     background:
-      linear-gradient(90deg, rgba(5, 5, 6, 0.72) 0%, rgba(5, 5, 6, 0.35) 55%, transparent 100%),
-      radial-gradient(90% 55% at 50% 34%, rgba(5, 5, 6, 0.42), transparent 76%),
-      linear-gradient(180deg, rgba(5, 5, 6, 0.55) 0%, transparent 18%, transparent 68%, var(--bg) 100%);
+      linear-gradient(
+        180deg,
+        rgba(5, 5, 6, 0.3) 0%,
+        transparent 15%,
+        transparent 33%,
+        rgba(5, 5, 6, 0.56) 45%,
+        rgba(5, 5, 6, 0.86) 60%,
+        var(--bg) 100%
+      ),
+      radial-gradient(85% 32% at 50% 19%, transparent 42%, rgba(5, 5, 6, 0.22) 100%);
   }
   .hero-bg-word {
     top: 5.6rem;
@@ -3473,27 +3499,47 @@ ol[class] {
     display: none;
   }
   .hero {
-    padding-bottom: 1.6rem;
+    padding-top: clamp(13rem, 36vh, 23rem);
+    padding-top: clamp(13rem, 36svh, 23rem);
+    padding-bottom: 1.2rem;
+  }
+  .hero-container {
+    gap: 1.3rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.25rem, 9.8vw, 3rem);
+    margin-bottom: 1rem;
+  }
+  .hero-lead {
+    font-size: 0.95rem;
+    line-height: 1.58;
+    margin-bottom: 1.35rem;
   }
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
   }
   .hero-actions .btn {
     width: 100%;
+  }
+  .hero-note {
+    font-size: 0.78rem;
+    line-height: 1.45;
   }
   .hero-stats {
     flex-direction: row;
   }
   .hero-stat {
-    padding: 0.65rem 0.7rem;
+    padding: 0.55rem 0.55rem;
   }
   .stat-value {
-    font-size: 1.25rem;
+    font-size: 1.18rem;
   }
   .stat-label {
-    font-size: 0.56rem;
-    letter-spacing: 0.09em;
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
   }
 
   .lab-preset {
@@ -3613,7 +3659,7 @@ ol[class] {
 
 @media (max-width: 390px) {
   .hero h1 {
-    font-size: clamp(2rem, 10.4vw, 2.7rem);
+    font-size: clamp(2rem, 9.8vw, 2.7rem);
   }
   .lab-preset small {
     display: none;
@@ -3631,13 +3677,8 @@ ol[class] {
   .lab-hud-bl {
     display: none;
   }
-  .hero-eyebrow {
-    font-size: 0.6rem;
-    letter-spacing: 0.1em;
-    padding: 0.45rem 0.75rem;
-  }
   .hero-stat {
-    padding: 0.6rem 0.55rem;
+    padding: 0.55rem 0.5rem;
   }
   .stat-value {
     font-size: 1.14rem;

@@ -5,11 +5,11 @@
  */
 
 export type SceneControlState = {
-  /** Disk + shader spin multiplier (0.2 – 2.4) */
+  /** Accretion ring spin multiplier (0.2 – 2.4) */
   spin: number;
   /** Disk heat / bloom multiplier (0.4 – 1.8) */
   heat: number;
-  /** Lensing halo intensity (0.4 – 1.6) */
+  /** Lensing halo (light arc) intensity (0.4 – 1.6) */
   lens: number;
   /** Orbit offset applied by dragging the lab stage (radians) */
   yaw: number;
