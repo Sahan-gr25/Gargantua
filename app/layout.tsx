@@ -1,0 +1,72 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk } from "next/font/google";
+import "./globals.css";
+
+const display = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const body = Inter({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://sahan-gr25.github.io/Gargantua";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Gargantua Software Solutions — Software with gravitational pull",
+    template: "%s | Gargantua Software Solutions",
+  },
+  description:
+    "Gargantua Software Solutions designs and engineers high-performance web platforms, mobile apps, AI products and immersive 3D experiences that pull people in — and keep them orbiting.",
+  keywords: [
+    "Gargantua Software Solutions",
+    "software company",
+    "web development",
+    "mobile apps",
+    "AI development",
+    "Three.js",
+    "WebGL",
+    "Next.js",
+    "cloud devops",
+    "Colombo Sri Lanka software",
+  ],
+  authors: [{ name: "Gargantua Software Solutions" }],
+  openGraph: {
+    type: "website",
+    siteName: "Gargantua Software Solutions",
+    title: "Gargantua Software Solutions — Software with gravitational pull",
+    description:
+      "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Gargantua Software Solutions — Software with gravitational pull",
+    description:
+      "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#04040a",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}
