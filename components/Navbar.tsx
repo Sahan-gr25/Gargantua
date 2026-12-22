@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Logo from "./Logo";
-import { navLinks } from "@/lib/content";
+import { navLinks, site } from "@/lib/content";
 
 const SECTION_IDS = navLinks.map((link) => link.href.replace("#", ""));
 
@@ -53,13 +53,13 @@ export default function Navbar() {
           if (entry.isIntersecting) setActive(entry.target.id);
         });
       },
-      { rootMargin: "-38% 0px -52% 0px", threshold: 0 }
+      { rootMargin: "-40% 0px -52% 0px", threshold: 0 }
     );
     sections.forEach((section) => io.observe(section));
     return () => io.disconnect();
   }, []);
 
-  /* Mobile menu: Escape closes + restores focus, body scroll locks,
+  /* Full-screen mobile menu: Escape closes + restores focus, body scroll locks,
      and the menu closes itself if the viewport grows to desktop size */
   useEffect(() => {
     if (!open) return;
@@ -73,7 +73,7 @@ export default function Navbar() {
       }
     };
     const onResize = () => {
-      if (window.innerWidth > 900) setOpen(false);
+      if (window.innerWidth > 960) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize, { passive: true });
@@ -86,6 +86,10 @@ export default function Navbar() {
 
   return (
     <header className={`nav ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""}`}>
+      <div className="nav-progress" aria-hidden="true">
+        <span style={{ transform: `scaleX(${progress})` }} />
+      </div>
+
       <div className="container nav-inner">
         <a
           href="#top"
@@ -134,28 +138,42 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div className="nav-progress" aria-hidden="true">
-        <span style={{ transform: `scaleX(${progress})` }} />
-      </div>
-
       <div id="mobile-menu" className="nav-mobile" hidden={!open}>
-        {navLinks.map((link) => {
-          const id = link.href.replace("#", "");
-          return (
-            <a
-              key={link.href}
-              href={link.href}
-              className={active === id ? "is-active" : undefined}
-              aria-current={active === id ? "true" : undefined}
-              onClick={close}
-            >
-              {link.label}
-            </a>
-          );
-        })}
-        <a href="#contact" className="btn btn-primary" onClick={close}>
-          Start a project
-        </a>
+        <nav className="nav-mobile-links" aria-label="Mobile primary">
+          {navLinks.map((link, i) => {
+            const id = link.href.replace("#", "");
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                className={active === id ? "is-active" : undefined}
+                aria-current={active === id ? "true" : undefined}
+                style={{ "--i": i } as CSSProperties}
+                onClick={close}
+              >
+                <span className="nav-mobile-idx mono" aria-hidden="true">
+                  0{i + 1}
+                </span>
+                {link.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="nav-mobile-foot">
+          <a
+            href="#contact"
+            className="btn btn-primary btn-block"
+            style={{ "--i": navLinks.length } as CSSProperties}
+            onClick={close}
+          >
+            Start a project
+          </a>
+          <div className="nav-mobile-meta">
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+            <span>{site.location}</span>
+          </div>
+        </div>
       </div>
     </header>
   );

@@ -1,36 +1,80 @@
-import Reveal from "../Reveal";
-import SpotlightCard from "../SpotlightCard";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { processSteps } from "@/lib/content";
 
+const N = processSteps.length;
+
 export default function Process() {
+  const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  /* Light up the step crossing the middle of the viewport */
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof IntersectionObserver === "undefined") return;
+    const steps = Array.from(list.querySelectorAll<HTMLElement>(".process-step"));
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = steps.indexOf(entry.target as HTMLElement);
+            if (idx >= 0) setActive(idx);
+          }
+        });
+      },
+      { rootMargin: "-42% 0px -42% 0px", threshold: 0 }
+    );
+    steps.forEach((step) => io.observe(step));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <section id="process" className="section process">
-      <div className="section-glow glow-right" aria-hidden="true" />
-      <div className="container">
-        <Reveal className="section-head center">
-          <span className="eyebrow">04 · How we work</span>
+      <div className="section-glow glow-a" aria-hidden="true" />
+      <div className="container process-layout">
+        <div className="process-intro">
+          <span className="eyebrow">05 — How we work</span>
           <h2 className="section-title">
             From first signal to <span className="grad">liftoff</span>
           </h2>
           <p className="section-lead">
-            A clear, collaborative process with no black boxes — you see
-            progress every single week.
+            A clear, collaborative process with no black boxes — you see progress
+            every single week.
           </p>
-        </Reveal>
 
-        <div className="process-grid">
-          {processSteps.map((step, index) => (
-            <Reveal key={step.number} delay={index * 90}>
-              <SpotlightCard className="card process-step">
-                <span className="step-num" aria-hidden="true">
+          <div className="process-meter" aria-hidden="true">
+            <span className="process-meter-num" key={active}>
+              0{active + 1}
+            </span>
+            <span className="process-meter-total mono">/ 0{N}</span>
+          </div>
+          <div className="process-meter-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${(active + 1) / N})` }} />
+          </div>
+        </div>
+
+        <ol className="process-steps" ref={listRef}>
+          {processSteps.map((step, i) => (
+            <li
+              key={step.number}
+              className={`process-step ${i === active ? "is-active" : ""} ${
+                i < active ? "is-past" : ""
+              }`}
+            >
+              <div className="process-step-inner">
+                <span className="process-step-num mono" aria-hidden="true">
                   {step.number}
                 </span>
-                <h3>{step.title}</h3>
-                <p>{step.description}</p>
-              </SpotlightCard>
-            </Reveal>
+                <div className="process-step-copy">
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

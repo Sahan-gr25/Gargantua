@@ -1,12 +1,13 @@
 import Icon from "../Icons";
 import Logo from "../Logo";
-import { services, site } from "@/lib/content";
+import { navLinks, services, site } from "@/lib/content";
 
 export default function Footer() {
   return (
     <footer className="footer">
+      <div className="footer-glow" aria-hidden="true" />
       <div className="container">
-        <div className="footer-grid">
+        <div className="footer-top">
           <div className="footer-brand">
             <a href="#top" aria-label="Gargantua Software Solutions — back to top">
               <Logo id="footer-logo" />
@@ -36,27 +37,20 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4>Company</h4>
+            <h4 className="mono">Explore</h4>
             <ul>
-              <li>
-                <a href="#about">About</a>
-              </li>
-              <li>
-                <a href="#work">Work</a>
-              </li>
-              <li>
-                <a href="#process">Process</a>
-              </li>
-              <li>
-                <a href="#contact">Contact</a>
-              </li>
+              {navLinks.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>Services</h4>
+            <h4 className="mono">Services</h4>
             <ul>
-              {services.slice(0, 4).map((service) => (
+              {services.slice(0, 5).map((service) => (
                 <li key={service.title}>
                   <a href="#services">{service.title}</a>
                 </li>
@@ -65,7 +59,7 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4>Get in touch</h4>
+            <h4 className="mono">Get in touch</h4>
             <ul>
               <li>
                 <a href={`mailto:${site.email}`}>{site.email}</a>
@@ -79,7 +73,13 @@ export default function Footer() {
             </ul>
           </div>
         </div>
+      </div>
 
+      <div className="footer-word" aria-hidden="true">
+        GARGANTUA
+      </div>
+
+      <div className="container">
         <div className="footer-bottom">
           <p>
             © {new Date().getFullYear()} {site.name}. All rights reserved.
@@ -89,7 +89,9 @@ export default function Footer() {
           </p>
           <a href="#top" className="back-top">
             Back to top
-            <Icon name="arrowUp" size={16} />
+            <span className="back-top-icon" aria-hidden="true">
+              <Icon name="arrowUp" size={16} />
+            </span>
           </a>
         </div>
       </div>

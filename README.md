@@ -2,22 +2,24 @@
 
 An interactive 3D company website for **Gargantua Software Solutions** — built with **Next.js** and **Three.js**, themed around a golden-black-hole / galaxy aesthetic.
 
-The hero features a real-time WebGL black hole: an event horizon, a procedurally shaded accretion disk, gravitational-lensing arcs, a photon ring, a drifting planet and a 2,000+ star field with bloom post-processing. It reacts to your cursor and to page scroll.
+The whole page is layered over one real-time WebGL black hole: an event horizon, a procedurally shaded accretion disk, gravitational-lensing arcs, a photon ring, a drifting planet and a 2,000+ star field with bloom post-processing. The scene is choreographed to your scroll (hero → manifesto → lab → content) and reacts to pointer movement and drag.
 
 ## Highlights
 
-- **Three.js black hole** — custom GLSL simplex-noise shaders, additive blending, HDR bloom (`EffectComposer` + `UnrealBloomPass`), pointer parallax and scroll-driven camera choreography
+- **Immersive scroll choreography** — keyframed camera poses blend between sections; the pinned "manifesto" chapter sequence rotates the black hole live as you scroll, and the 3D loop pauses on hidden tabs and skips post-processing when fully dimmed
+- **Interactive Singularity Lab** — drive the live scene yourself: three physics presets (Gargantua, Eclipse, Quasar), Spin / Heat / Lensing sliders, drag or arrow-key orbit with a live HUD readout, auto-orbit toggle and reset
+- **Multi-layer parallax** — scroll parallax (`data-parallax`), pointer depth parallax (`data-depth`), a cursor glow and 3D-tilt card visuals across the page
+- **Three.js black hole** — custom GLSL simplex-noise shaders, additive blending, HDR bloom (`EffectComposer` + `UnrealBloomPass`)
 - **Static export** — `output: "export"`, deployable to GitHub Pages or any static host
-- **Fully responsive** — dedicated compositions for desktop, tablet and mobile
-- **Accessible** — semantic markup, keyboard-friendly mobile menu, `prefers-reduced-motion` support, focus styles
-- **CSS-only fallback** — a gradient black hole is shown if WebGL is unavailable
-- **No UI framework** — hand-written CSS with design tokens, scroll-reveal animations and pointer-following spotlight cards
+- **Fully responsive** — dedicated compositions for desktop, tablet and mobile (down to 320px)
+- **Accessible** — semantic markup, skip link, keyboard-friendly full-screen mobile menu (scroll lock, Escape closes and restores focus), scroll-spy nav + reading-progress bar, `prefers-reduced-motion` static fallbacks (including the pinned manifesto), focus styles and 44–48px touch targets
+- **CSS-only fallback** — a gradient black hole is shown if WebGL is unavailable, and a `<noscript>` fallback reveals all content
+- **No UI framework** — hand-written CSS with an editorial design system (black / gold / amber tokens, Space Grotesk + Inter + JetBrains Mono), scroll-reveal animations and pointer-following spotlight cards
 - **Working contact form** — builds a pre-filled `mailto:` email draft (no backend required), with inline validation errors (`aria-describedby`/`role="alert"`) and focus management
-- **UI/UX polish (redesign pass)** — scroll-spy active nav state + reading-progress bar, skip-to-content link, keyboard-friendly mobile menu (scroll lock, Escape closes and restores focus, auto-close on desktop resize), hero text scrim + glass stat panel for guaranteed contrast over the 3D scene, unified gold palette for Work visuals, 48px touch targets, brighter AA-contrast muted text, and a 3D loop that pauses on hidden tabs / throttles past the hero to save battery
 
 ## Page sections
 
-Hero · Technology marquee · About & pillars · Stats · Services · Selected work · Process · Tech stack · Testimonials · Contact · Footer
+Hero · Technology marquee · Pinned manifesto (Event Horizon, Accretion Disk, Gravitational Lens) · Singularity Lab · Capabilities (stats band + accordion) · Selected work (tilt showcase rows) · Process (sticky intro + scroll-spy steps) · Toolkit (bento grid) · Signals (testimonial slider) · Contact · Footer
 
 ## Getting started
 
@@ -45,16 +47,20 @@ app/
   globals.css          all styles & design tokens
   icon.svg             favicon
 components/
-  BlackHoleScene.tsx   the Three.js scene (client component)
-  Navbar.tsx           sticky nav + mobile menu
+  BlackHoleScene.tsx   the Three.js scene + scroll choreography (client)
+  ScrollFX.tsx         scroll/pointer parallax + cursor glow
+  TiltCard.tsx         3D pointer-tilt wrapper
+  Navbar.tsx           glass pill nav, scroll-spy, progress bar + mobile menu
   Logo.tsx             SVG black-hole logo
   Reveal.tsx           IntersectionObserver scroll reveal
   SpotlightCard.tsx    pointer-following spotlight card
   Icons.tsx            inline SVG icon set
-  sections/            Hero, Marquee, About, Services, Work,
-                       Process, Stack, Testimonials, Contact, Footer
+  sections/            Hero, Marquee, About (pinned manifesto), Lab,
+                       Services, Work, Process, Stack, Testimonials,
+                       Contact, Footer
 lib/
   content.ts           all editable text, services, projects, links
+  sceneControls.ts     shared live-scene state, presets and slider limits
 public/
   sample.html          earlier plain-HTML sample page (kept for reference)
   .nojekyll            tells GitHub Pages not to run Jekyll
@@ -67,6 +73,7 @@ public/
 - **Text, services, projects, testimonials, contact details** — edit `lib/content.ts`
 - **Colours, spacing, typography** — edit the custom properties at the top of `app/globals.css`
 - **Black hole look** — shader colours/intensity live in `components/BlackHoleScene.tsx` (`diskUniforms`, `haloUniforms`, bloom settings)
+- **Scene poses & lab** — camera keyframes and scroll anchors are in `components/BlackHoleScene.tsx`; lab presets, slider limits and default controls live in `lib/sceneControls.ts`
 
 > **Note:** the contact email, phone number, social links, project names and testimonials are placeholders — update them in `lib/content.ts` with your real details.
 

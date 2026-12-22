@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const display = Space_Grotesk({
@@ -12,6 +12,13 @@ const display = Space_Grotesk({
 const body = Inter({
   subsets: ["latin"],
   variable: "--font-body",
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -56,7 +63,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#04040a",
+  themeColor: "#050506",
   width: "device-width",
   initialScale: 1,
 };
@@ -65,12 +72,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         {children}
         {/* Without JS the scroll-reveal would leave content invisible */}
         <noscript>
-          <style>{`.reveal{opacity:1!important;transform:none!important}`}</style>
+          <style>{`.reveal{opacity:1!important;transform:none!important}.manifesto{height:auto!important}.manifesto-pin{position:static!important;height:auto!important}.manifesto-stage{position:relative!important;inset:auto!important;height:auto!important}.manifesto .chapters{display:flex!important;flex-direction:column!important;gap:2.5rem}.manifesto .chapter{grid-area:auto!important;opacity:1!important;transform:none!important;pointer-events:auto!important}.manifesto .chapter-bar,.manifesto .chapter-rail,.manifesto .manifesto-scroll{display:none!important}`}</style>
         </noscript>
       </body>
     </html>

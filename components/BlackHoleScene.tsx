@@ -6,6 +6,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { sceneControls } from "@/lib/sceneControls";
 
 /* ------------------------------------------------------------------ */
 /*  GLSL                                                               */
@@ -215,23 +216,86 @@ void main() {
 `;
 
 /* ------------------------------------------------------------------ */
-/*  Component                                                          */
+/*  Scroll choreography poses                                          */
 /* ------------------------------------------------------------------ */
 
-type ViewLayout = {
+type PoseId = "hero" | "manifesto" | "lab" | "content";
+
+type Pose = {
+  id: PoseId;
   bhX: number;
   bhY: number;
+  scale: number;
   camZ: number;
   camY: number;
-  scrollX: number;
-  scrollY: number;
-  scrollCamZ: number;
-  scrollCamY: number;
-  parallaxX: number;
-  parallaxY: number;
   tilt: number;
-  small: boolean;
+  yaw: number;
+  pitch: number;
+  dim: number;
+  glow: number;
 };
+
+type PoseValues = Omit<Pose, "id">;
+
+const POSE_FIELDS: (keyof PoseValues)[] = [
+  "bhX",
+  "bhY",
+  "scale",
+  "camZ",
+  "camY",
+  "tilt",
+  "yaw",
+  "pitch",
+  "dim",
+  "glow",
+];
+
+function makePose(id: PoseId, values: Partial<PoseValues> = {}): Pose {
+  return {
+    id,
+    bhX: 0,
+    bhY: 0,
+    scale: 1,
+    camZ: 9.9,
+    camY: 1.75,
+    tilt: -0.12,
+    yaw: 0,
+    pitch: 0,
+    dim: 0,
+    glow: 1,
+    ...values,
+  };
+}
+
+function copyPose(dst: Pose, src: Pose) {
+  for (const k of POSE_FIELDS) dst[k] = src[k];
+}
+
+/** Where a screen pixel lands on the z = 0 plane for a camera at (0, camY, camZ) looking at the origin. */
+function screenToWorldZ0(
+  px: number,
+  py: number,
+  camY: number,
+  camZ: number,
+  width: number,
+  height: number,
+  fov: number
+) {
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
+  const ndcX = (px / width) * 2 - 1;
+  const ndcY = 1 - (py / height) * 2;
+  const L = Math.hypot(camY, camZ);
+  const tx = ndcX * tanHalf * (width / height);
+  const ty = ndcY * tanHalf;
+  const rayY = -camY / L + ty * (camZ / L);
+  const rayZ = -camZ / L + ty * (-camY / L);
+  const t = -camZ / rayZ;
+  return { x: t * tx, y: camY + t * rayY };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Component                                                          */
+/* ------------------------------------------------------------------ */
 
 export default function BlackHoleScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -421,60 +485,169 @@ export default function BlackHoleScene() {
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
-    /* ---------------- layout / resize ---------------- */
+    /* ---------------- scene element lookups ---------------- */
 
-    const view: ViewLayout = {
-      bhX: 2.65,
-      bhY: 0,
-      camZ: 9.9,
-      camY: 1.75,
-      scrollX: 1.2,
-      scrollY: -0.35,
-      scrollCamZ: 2.8,
-      scrollCamY: 1.4,
+    const aboutEl = document.getElementById("about");
+    const labEl = document.getElementById("lab");
+    const servicesEl = document.getElementById("services");
+    const pinEl = aboutEl?.querySelector<HTMLElement>(".manifesto-pin") ?? null;
+    const labStage = labEl?.querySelector<HTMLElement>(".lab-stage") ?? null;
+
+    /* ---------------- poses / layout ---------------- */
+
+    const poses: Record<PoseId, Pose> = {
+      hero: makePose("hero"),
+      manifesto: makePose("manifesto"),
+      lab: makePose("lab"),
+      content: makePose("content"),
+    };
+
+    const view = {
       parallaxX: 0.95,
       parallaxY: 0.45,
-      tilt: -0.12,
       small: false,
+      mobile: false,
+      baseBloom: 0.56,
     };
 
     let viewportH = window.innerHeight;
+    let viewportW = window.innerWidth;
 
     const resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (w === 0 || h === 0) return;
       viewportH = h;
+      viewportW = w;
 
       const mobile = w < 980;
       const small = w < 600;
+      view.mobile = mobile;
       view.small = small;
 
-      if (mobile) {
-        view.bhX = 0;
-        view.bhY = small ? 2.65 : 2.15;
-        view.camZ = small ? 18.2 : 15.4;
-        view.camY = small ? 3.45 : 2.95;
-        view.scrollX = 0;
-        view.scrollY = 0.45;
-        view.scrollCamZ = 2.4;
-        view.scrollCamY = 1.6;
-        view.parallaxX = 0.45;
-        view.parallaxY = 0.3;
-        view.tilt = -0.14;
-      } else {
-        view.bhX = w < 1280 ? 2.25 : 2.65;
-        view.bhY = 0;
-        view.camZ = 9.9;
-        view.camY = 1.75;
-        view.scrollX = 1.2;
-        view.scrollY = -0.35;
-        view.scrollCamZ = 2.8;
-        view.scrollCamY = 1.4;
-        view.parallaxX = 0.95;
-        view.parallaxY = 0.45;
-        view.tilt = -0.12;
-      }
+      /* hero */
+      Object.assign(
+        poses.hero,
+        mobile
+          ? {
+              bhX: 0,
+              bhY: small ? 2.65 : 2.15,
+              scale: 1,
+              camZ: small ? 18.2 : 15.4,
+              camY: small ? 3.45 : 2.95,
+              tilt: -0.14,
+              yaw: 0,
+              pitch: 0,
+              dim: 0,
+              glow: 1,
+            }
+          : {
+              bhX: w < 1280 ? 2.25 : 2.65,
+              bhY: 0,
+              scale: 1,
+              camZ: 9.9,
+              camY: 1.75,
+              tilt: -0.12,
+              yaw: 0,
+              pitch: 0,
+              dim: 0,
+              glow: 1,
+            }
+      );
+
+      /* manifesto (pinned chapters) */
+      Object.assign(
+        poses.manifesto,
+        mobile
+          ? {
+              bhX: 0,
+              bhY: small ? 1.55 : 1.2,
+              scale: 0.9,
+              camZ: small ? 17.4 : 14.6,
+              camY: small ? 3.2 : 2.7,
+              tilt: -0.12,
+              yaw: 0.12,
+              pitch: 0.02,
+              dim: 0.36,
+              glow: 0.95,
+            }
+          : {
+              bhX: 0.05,
+              bhY: 0.2,
+              scale: 0.88,
+              camZ: 10.6,
+              camY: 1.6,
+              tilt: -0.08,
+              yaw: 0.15,
+              pitch: 0.02,
+              dim: 0.34,
+              glow: 0.95,
+            }
+      );
+
+      /* lab (bhX / bhY are overwritten every frame from the stage position) */
+      Object.assign(
+        poses.lab,
+        mobile
+          ? {
+              bhX: 0,
+              bhY: 0,
+              scale: 1,
+              camZ: small ? 16.4 : 14.2,
+              camY: small ? 3.25 : 2.8,
+              tilt: -0.12,
+              yaw: 0.3,
+              pitch: 0,
+              dim: 0,
+              glow: 1.06,
+            }
+          : {
+              bhX: 2.1,
+              bhY: 0,
+              scale: 1,
+              camZ: 9.4,
+              camY: 1.75,
+              tilt: -0.12,
+              yaw: 0.3,
+              pitch: 0,
+              dim: 0,
+              glow: 1.06,
+            }
+      );
+
+      /* regular content sections (canvas hidden behind the dim overlay) */
+      Object.assign(
+        poses.content,
+        mobile
+          ? {
+              bhX: 0,
+              bhY: 2.0,
+              scale: 1,
+              camZ: 16.5,
+              camY: 3.1,
+              tilt: -0.12,
+              yaw: 0.2,
+              pitch: 0,
+              dim: 1,
+              glow: 1,
+            }
+          : {
+              bhX: 0,
+              bhY: 0,
+              scale: 1,
+              camZ: 11.5,
+              camY: 1.75,
+              tilt: -0.1,
+              yaw: 0.2,
+              pitch: 0,
+              dim: 1,
+              glow: 1,
+            }
+      );
+
+      view.parallaxX = mobile ? 0.45 : 0.95;
+      view.parallaxY = mobile ? 0.3 : 0.45;
+      view.baseBloom = mobile ? 0.48 : 0.56;
 
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -485,7 +658,6 @@ export default function BlackHoleScene() {
       composer.setPixelRatio(dpr);
       composer.setSize(w, h);
       starUniforms.uPixelRatio.value = dpr;
-      bloom.strength = mobile ? 0.48 : 0.56;
     };
 
     resize();
@@ -502,31 +674,30 @@ export default function BlackHoleScene() {
 
     /* ---------------- animation loop ---------------- */
 
+    const cur = makePose("hero");
+    const target = makePose("hero");
+    let started = false;
     let raf = 0;
     let lastDim = -1;
     let lastFrame = performance.now();
     const startTime = lastFrame;
-    let frameCount = 0;
+
+    // damped lab controls
+    let spinCur = sceneControls.spin;
+    let heatCur = sceneControls.heat;
+    let lensCur = sceneControls.lens;
+    let yawCur = sceneControls.yaw;
+    let pitchCur = sceneControls.pitch;
+    let spinT = 0;
+    let planetT = 0;
+
+    const keys: { y: number; pose: Pose }[] = [];
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-
-      // UX/performance: never burn GPU on a hidden tab...
       if (document.hidden) {
         lastFrame = now;
         return;
-      }
-      // ...and throttle hard once the hero is gone (the scene is only a
-      // faint backdrop under the dim overlay from then on).
-      const scrollYNow = window.scrollY;
-      if (scrollYNow > viewportH * 1.15) {
-        frameCount++;
-        if (frameCount % 24 !== 0) {
-          lastFrame = now;
-          return;
-        }
-      } else {
-        frameCount = 0;
       }
 
       const dt = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
@@ -534,56 +705,174 @@ export default function BlackHoleScene() {
       const elapsed = Math.max((now - startTime) / 1000, 0);
       const t = elapsed * timeScale;
 
-      // Smooth pointer (frame-rate independent damping)
+      /* ---------- reads (before any style writes) ---------- */
+      const y = window.scrollY;
+      const vh = viewportH;
+
+      let aboutTop = 0;
+      let labTop = 0;
+      let labH = vh;
+      let servicesTop = Infinity;
+
+      if (aboutEl) aboutTop = y + aboutEl.getBoundingClientRect().top;
+      if (labEl) {
+        const r = labEl.getBoundingClientRect();
+        labTop = y + r.top;
+        labH = r.height;
+      }
+      if (servicesEl) servicesTop = y + servicesEl.getBoundingClientRect().top;
+
+      let pinP = 0;
+      if (aboutEl) {
+        const ar = aboutEl.getBoundingClientRect();
+        const total = aboutEl.offsetHeight - vh;
+        if (total > 0) pinP = THREE.MathUtils.clamp(-ar.top / total, 0, 1);
+      }
+
+      // Live lab pose — pin the black hole to the centre of the lab stage
+      if (labStage) {
+        const sr = labStage.getBoundingClientRect();
+        if (sr.width > 0 && sr.height > 0) {
+          const wpt = screenToWorldZ0(
+            sr.left + sr.width / 2,
+            sr.top + sr.height / 2,
+            poses.lab.camY,
+            poses.lab.camZ,
+            viewportW,
+            viewportH,
+            camera.fov
+          );
+          poses.lab.bhX = wpt.x;
+          poses.lab.bhY = wpt.y;
+        }
+      }
+
+      /* ---------- keyframes ---------- */
+      let manifestW = 0;
+      if (aboutEl && labEl && servicesEl) {
+        keys.length = 0;
+        keys.push({ y: aboutTop - vh, pose: poses.hero });
+        keys.push({ y: aboutTop, pose: poses.manifesto });
+        keys.push({ y: Math.max(labTop - vh, aboutTop + 1), pose: poses.manifesto });
+        keys.push({ y: Math.max(labTop - vh * 0.35, aboutTop + 2), pose: poses.lab });
+        keys.push({
+          y: Math.max(labTop + labH - vh * 0.7, labTop - vh * 0.35 + 1),
+          pose: poses.lab,
+        });
+        keys.push({
+          y: Math.max(labTop + labH, labTop + labH - vh * 0.7 + 1),
+          pose: poses.content,
+        });
+        for (let i = 1; i < keys.length; i++) {
+          if (keys[i].y <= keys[i - 1].y) keys[i].y = keys[i - 1].y + 1;
+        }
+
+        const last = keys[keys.length - 1];
+        if (y <= keys[0].y) {
+          copyPose(target, keys[0].pose);
+          manifestW = keys[0].pose.id === "manifesto" ? 1 : 0;
+        } else if (y >= last.y) {
+          copyPose(target, last.pose);
+        } else {
+          for (let i = 0; i < keys.length - 1; i++) {
+            const a = keys[i];
+            const b = keys[i + 1];
+            if (y >= a.y && y <= b.y) {
+              const raw = THREE.MathUtils.clamp((y - a.y) / (b.y - a.y), 0, 1);
+              const e = raw * raw * (3 - 2 * raw);
+              for (const k of POSE_FIELDS) target[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * e;
+              manifestW =
+                (a.pose.id === "manifesto" ? 1 - e : 0) + (b.pose.id === "manifesto" ? e : 0);
+              break;
+            }
+          }
+        }
+      } else {
+        copyPose(target, poses.hero);
+      }
+
+      // Internal motion while pinned in the manifesto chapters
+      if (manifestW > 0.001) {
+        target.yaw += (pinP - 0.5) * 0.9 * manifestW * (reducedMotion ? 0 : 1);
+        target.pitch += Math.sin(pinP * Math.PI) * 0.07 * manifestW;
+        target.camZ -= (pinP - 0.35) * 0.5 * manifestW;
+      }
+      target.dim = THREE.MathUtils.clamp(target.dim, 0, 1);
+
+      /* ---------- damped scene state ---------- */
+      if (!started) {
+        copyPose(cur, target);
+        started = true;
+      }
+      const settle = reducedMotion ? 0.5 : 1 - Math.pow(0.0012, dt);
+      for (const k of POSE_FIELDS) cur[k] += (target[k] - cur[k]) * settle;
+
+      /* ---------- damped lab controls ---------- */
+      const kc = 1 - Math.pow(0.002, dt);
+      spinCur += (sceneControls.spin - spinCur) * kc;
+      heatCur += (sceneControls.heat - heatCur) * kc;
+      lensCur += (sceneControls.lens - lensCur) * kc;
+      yawCur += (sceneControls.yaw - yawCur) * kc;
+      pitchCur += (sceneControls.pitch - pitchCur) * kc;
+
+      spinT += dt * timeScale * spinCur;
+      planetT += dt * timeScale * (0.5 + 0.5 * spinCur);
+
+      /* ---------- pointer ---------- */
       const damp = 1 - Math.pow(0.0018, dt);
       pointer.x += (pointer.tx - pointer.x) * damp;
       pointer.y += (pointer.ty - pointer.y) * damp;
-
-      // Scroll progress through the first viewport
-      const h = THREE.MathUtils.clamp(window.scrollY / viewportH, 0, 1);
-      const hE = h * h * (3 - 2 * h);
-
-      const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.5) * 0.05;
-
-      bhGroup.position.x = view.bhX + (view.scrollX - view.bhX) * hE;
-      bhGroup.position.y = view.bhY + (view.scrollY - view.bhY) * hE + drift;
-      bhGroup.position.z = -hE * 1.4;
-      bhGroup.scale.setScalar(1 - hE * 0.2);
-
       const px = reducedMotion ? 0 : pointer.x;
       const py = reducedMotion ? 0 : pointer.y;
 
-      bhGroup.rotation.z = view.tilt + elapsed * 0.004 * timeScale - px * 0.055;
-      bhGroup.rotation.x = py * 0.045;
-      bhGroup.rotation.y = hE * 0.45 + px * 0.045;
+      /* ---------- apply transforms ---------- */
+      const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.5) * 0.045;
+
+      bhGroup.position.set(cur.bhX, cur.bhY + drift, 0);
+      bhGroup.scale.setScalar(cur.scale);
+
+      const autoYaw =
+        sceneControls.autoOrbit && !reducedMotion ? Math.sin(elapsed * 0.1) * 0.14 : 0;
+
+      bhGroup.rotation.z = cur.tilt + elapsed * 0.004 * timeScale - px * 0.05;
+      bhGroup.rotation.x = cur.pitch + py * 0.045 + pitchCur;
+      bhGroup.rotation.y = cur.yaw + px * 0.045 + yawCur + autoYaw;
 
       camera.position.x = px * view.parallaxX;
-      camera.position.y =
-        view.camY + hE * view.scrollCamY - py * view.parallaxY;
-      camera.position.z = view.camZ + hE * view.scrollCamZ;
-      camera.lookAt(0, -hE * 0.35, 0);
+      camera.position.y = cur.camY - py * view.parallaxY;
+      camera.position.z = cur.camZ;
+      camera.lookAt(0, 0, 0);
 
-      diskUniforms.uTime.value = t;
-      haloUniforms.uTime.value = t;
+      /* ---------- shaders / bloom ---------- */
+      diskUniforms.uTime.value = spinT;
+      haloUniforms.uTime.value = spinT * 0.92;
       starUniforms.uTime.value = t;
-      disk.rotation.z = t * 0.02;
+      disk.rotation.z = spinT * 0.02;
+
+      diskUniforms.uIntensity.value = 1.16 * cur.glow * heatCur;
+      haloUniforms.uIntensity.value = 0.96 * cur.glow * (0.45 + 0.55 * lensCur);
+      halo.scale.setScalar(0.95 + 0.08 * lensCur);
+      bloom.strength =
+        view.baseBloom * (0.5 + 0.5 * heatCur) * (0.9 + 0.1 * lensCur) * (0.9 + 0.1 * cur.glow);
 
       // Planet orbit
-      const pa = 1.18 + t * 0.032;
+      const pa = 1.18 + planetT * 0.032;
       const pr = 3.7;
       const pz = Math.sin(pa) * pr;
       planet.position.set(Math.cos(pa) * pr, 0.78 + pz * 0.17, pz);
       planet.rotation.y = pa * 1.4;
 
-      // Dim overlay once the hero scrolls away (fully covering by ~55% scroll
-      // so the disk never competes with section text)
-      const dim = THREE.MathUtils.smoothstep(h, 0.2, 0.62);
-      if (Math.abs(dim - lastDim) > 0.004) {
-        lastDim = dim;
-        dimEl.style.opacity = dim.toFixed(3);
+      /* ---------- dim overlay ---------- */
+      if (Math.abs(cur.dim - lastDim) > 0.003) {
+        lastDim = cur.dim;
+        dimEl.style.opacity = cur.dim.toFixed(3);
       }
 
-      composer.render();
+      // In regular content sections the opaque dim overlay + opaque section
+      // backgrounds fully cover the canvas → skip rendering entirely there.
+      if (cur.dim < 0.994) {
+        composer.render();
+      }
     };
 
     raf = requestAnimationFrame(frame);

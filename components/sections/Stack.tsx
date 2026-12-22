@@ -7,7 +7,7 @@ export default function Stack() {
     <section id="stack" className="section stack">
       <div className="container">
         <Reveal className="section-head center">
-          <span className="eyebrow">05 · Our toolkit</span>
+          <span className="eyebrow">06 — Toolkit</span>
           <h2 className="section-title">
             Modern tools, <span className="grad">battle-tested</span>
           </h2>
@@ -19,9 +19,18 @@ export default function Stack() {
 
         <div className="stack-grid">
           {stackGroups.map((group, index) => (
-            <Reveal key={group.label} delay={index * 70}>
-              <SpotlightCard className="card stack-card">
-                <h3>{group.label}</h3>
+            <Reveal
+              key={group.label}
+              className="stack-cell"
+              delay={(index % 3) * 80}
+            >
+              <SpotlightCard className="stack-card">
+                <div className="stack-card-head">
+                  <span className="stack-num mono" aria-hidden="true">
+                    0{index + 1}
+                  </span>
+                  <h3>{group.label}</h3>
+                </div>
                 <ul className="chip-row">
                   {group.items.map((item) => (
                     <li className="chip" key={item}>
