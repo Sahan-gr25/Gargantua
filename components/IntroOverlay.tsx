@@ -31,17 +31,19 @@ export default function IntroOverlay() {
     const smooth = p * p * (3 - 2 * p);
     const t = p * 0.42 + smooth * 0.58;
 
-    // Subtle curved diagonal orbital path inside bounded upper-right stage (lower-left -> upper-right)
-    // Quadratic Bezier in stage-percentage coordinates (x: 12%->82%, y: 76%->18%)
+    // Subtle curved diagonal orbital path inside the upper-right region (lower-left -> upper-right)
+    // Coordinates keep full spacecraft + solar wings clear of edges with zero clipping
     const inv = 1 - t;
-    const xPct = inv * inv * 12 + 2 * inv * t * 54 + t * t * 82;
-    const yPct = inv * inv * 76 + 2 * inv * t * 40 + t * t * 18;
-    const rotDeg = -6.5 + t * 11.5;
-    const scale = 0.8 + t * 0.24;
+    const xPct = inv * inv * 24 + 2 * inv * t * 52 + t * t * 76;
+    const yPct = inv * inv * 72 + 2 * inv * t * 44 + t * t * 26;
+    const rotDeg = -6.0 + t * 10.5;
+    const scale = 0.84 + t * 0.18;
 
-    // Graceful fade-in at intro start & natural fade-out at intro completion
-    const fadeIn = Math.min(1, p / 0.14);
-    const fadeOut = p > 0.84 ? Math.max(0, (1 - p) / 0.16) : 1;
+    // Smooth cubic cinematic fade-in (0.02 -> 0.24) and fade-out (0.76 -> 0.98)
+    const inRaw = Math.min(Math.max((p - 0.02) / 0.22, 0), 1);
+    const fadeIn = inRaw * inRaw * (3 - 2 * inRaw);
+    const outRaw = Math.min(Math.max((p - 0.76) / 0.22, 0), 1);
+    const fadeOut = 1 - outRaw * outRaw * (3 - 2 * outRaw);
     const opacity = fadeIn * fadeOut;
 
     const craft = hubbleCraftRef.current;
@@ -54,19 +56,19 @@ export default function IntroOverlay() {
 
     const trail = hubbleTrailRef.current;
     if (trail) {
-      const len = 340;
+      const len = 260;
       const drawn = Math.max(0, Math.min(len, len * t));
       trail.style.strokeDashoffset = (len - drawn).toFixed(1);
-      trail.style.opacity = (opacity * 0.65).toFixed(3);
+      trail.style.opacity = (opacity * 0.55).toFixed(3);
     }
 
     const dot = hubbleDotRef.current;
     if (dot) {
-      const vx = inv * inv * 38 + 2 * inv * t * 173 + t * t * 262;
-      const vy = inv * inv * 152 + 2 * inv * t * 80 + t * t * 36;
+      const vx = inv * inv * 77 + 2 * inv * t * 166 + t * t * 243;
+      const vy = inv * inv * 144 + 2 * inv * t * 88 + t * t * 52;
       dot.setAttribute("cx", vx.toFixed(1));
       dot.setAttribute("cy", vy.toFixed(1));
-      dot.style.opacity = (opacity * 0.85).toFixed(3);
+      dot.style.opacity = (opacity * 0.78).toFixed(3);
     }
   }, []);
 
@@ -272,18 +274,18 @@ export default function IntroOverlay() {
               </defs>
               <path
                 ref={hubbleTrailRef}
-                d="M 38 152 Q 173 80 262 36"
+                d="M 77 144 Q 166 88 243 52"
                 stroke="url(#hubbleTrailGrad)"
-                strokeWidth="1.25"
+                strokeWidth="1.15"
                 strokeLinecap="round"
-                strokeDasharray="340"
-                strokeDashoffset="340"
+                strokeDasharray="260"
+                strokeDashoffset="260"
               />
               <circle
                 ref={hubbleDotRef}
-                cx="38"
-                cy="152"
-                r="2.2"
+                cx="77"
+                cy="144"
+                r="2.0"
                 fill="#E4E5E7"
                 style={{ opacity: 0 }}
               />
