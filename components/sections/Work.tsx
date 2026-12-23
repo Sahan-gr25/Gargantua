@@ -1,4 +1,5 @@
 import Icon from "../Icons";
+import ProjectCosmicCanvas from "../ProjectCosmicCanvas";
 import Reveal from "../Reveal";
 import TiltCard from "../TiltCard";
 import { projects } from "@/lib/content";
@@ -27,11 +28,7 @@ export default function Work() {
             >
               <article className="showcase-article">
                 <TiltCard className={`showcase-visual work-${project.variant}`}>
-                  <div className="visual-stars" aria-hidden="true" />
-                  <div className="visual-glow" aria-hidden="true" data-depth="1.2" />
-                  <div className="visual-disk disk-back" aria-hidden="true" data-depth="0.65" />
-                  <div className="visual-orb" aria-hidden="true" data-depth="0.45" />
-                  <div className="visual-disk disk-front" aria-hidden="true" data-depth="0.95" />
+                  <ProjectCosmicCanvas variant={project.variant} />
                   <span className="visual-index" aria-hidden="true">
                     {project.index}
                   </span>

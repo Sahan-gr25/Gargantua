@@ -2470,18 +2470,69 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(
-    120% 100% at 50% 44%,
-    #191c22 0%,
-    #0a0b0e 48%,
-    #000000 100%
-  );
+  background: #030406;
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-card);
   cursor: default;
   -webkit-user-select: none;
   user-select: none;
 }
+.project-cosmic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+
+/* Graceful monochrome CSS fallback when WebGL is unavailable */
+.project-cosmic-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at 50% 50%, #14171d 0%, #030406 68%);
+  pointer-events: none;
+}
+.pcf-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-16deg);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.pcf-ring-a {
+  width: 72%;
+  height: 30%;
+}
+.pcf-ring-b {
+  width: 52%;
+  height: 22%;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.pcf-beam {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  bottom: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.9));
+}
+.pcf-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 0 28px rgba(255, 255, 255, 0.22);
+}
+
 .showcase-visual::before {
   content: "";
   position: absolute;
@@ -2489,8 +2540,8 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   z-index: 6;
   pointer-events: none;
   background: radial-gradient(
-    480px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.14),
+    460px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.11),
     transparent 62%
   );
   opacity: 0;
@@ -2507,7 +2558,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   pointer-events: none;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  background: radial-gradient(110% 110% at 50% 48%, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+  background: radial-gradient(110% 110% at 50% 48%, transparent 56%, rgba(0, 0, 0, 0.62) 100%);
 }
 
 .visual-stars {
