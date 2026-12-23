@@ -1,4 +1,5 @@
 import BlackHoleScene from "@/components/BlackHoleScene";
+import IntroOverlay from "@/components/IntroOverlay";
 import ScrollFX from "@/components/ScrollFX";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/sections/Hero";
@@ -17,6 +18,7 @@ export default function HomePage() {
   return (
     <>
       <BlackHoleScene />
+      <IntroOverlay />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
