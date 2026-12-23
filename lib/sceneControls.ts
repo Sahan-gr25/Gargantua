@@ -1,21 +1,30 @@
 /**
- * Shared live state between the Singularity Lab UI and the Three.js scene.
- * Kept as a plain mutable module singleton so dragging a slider never
- * re-renders the (heavy) scene component tree.
+ * Shared live state between the Singularity Lab UI, the cinematic intro
+ * choreography, and the persistent Three.js scene.
+ * Kept as a plain mutable module singleton so dragging a slider or stepping
+ * the intro timeline never re-renders the WebGL scene component tree.
  */
 
 export type SceneControlState = {
   /** Accretion ring spin multiplier (0.2 – 2.4) */
   spin: number;
-  /** Disk heat / bloom multiplier (0.4 – 1.8) */
+  /** Disk luminosity / bloom energy multiplier (0.4 – 1.8) */
   heat: number;
-  /** Lensing halo (light arc) intensity (0.4 – 1.6) */
+  /** Lensing halo & filament distortion intensity (0.4 – 1.6) */
   lens: number;
   /** Orbit offset applied by dragging the lab stage (radians) */
   yaw: number;
   pitch: number;
   /** Slow automatic yaw drift */
   autoOrbit: boolean;
+  /** True while the 5-second monochrome singularity intro is active */
+  introActive: boolean;
+  /** Normalized intro progress (0 -> 1 over the countdown & handoff) */
+  introProgress: number;
+  /** True when the user skipped the intro (immediate handoff to hero pose) */
+  introSkipped: boolean;
+  /** True once the WebGL scene has initialized and rendered its first frame */
+  sceneReady: boolean;
 };
 
 export const LAB_LIMITS = {
@@ -31,6 +40,10 @@ export const sceneControls: SceneControlState = {
   yaw: 0,
   pitch: 0,
   autoOrbit: true,
+  introActive: true,
+  introProgress: 0,
+  introSkipped: false,
+  sceneReady: false,
 };
 
 export type LabPreset = {
