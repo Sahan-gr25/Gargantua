@@ -254,7 +254,10 @@ export default function IntroOverlay() {
             decoding="async"
             fetchPriority="high"
           />
-          <span className="intro-wordmark">GARGANTUA</span>
+          <span className="logo-text">
+            <span className="logo-name">GARGANTUA</span>
+            <span className="logo-sub">SOFTWARE SOLUTIONS</span>
+          </span>
         </span>
         {!hubbleHidden && (
           <div className="intro-hubble-stage" aria-hidden="true">

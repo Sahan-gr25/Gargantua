@@ -38,8 +38,8 @@ export default function Logo({
         fetchPriority="high"
       />
       <span className="logo-text">
-        <span className="logo-name">Gargantua</span>
-        <span className="logo-sub">Software Solutions</span>
+        <span className="logo-name">GARGANTUA</span>
+        <span className="logo-sub">SOFTWARE SOLUTIONS</span>
       </span>
     </span>
   );
