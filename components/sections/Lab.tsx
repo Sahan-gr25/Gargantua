@@ -1,26 +1,13 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import {
-  TIER_PROFILES,
-  type QualityMode,
-  type QualityTier,
-} from "@/lib/graphicsQuality";
 import { LAB_LIMITS, labPresets, sceneControls } from "@/lib/sceneControls";
-
-const QUALITY_MODES: { id: QualityMode; label: string }[] = [
-  { id: "auto", label: "Auto" },
-  { id: "high", label: "High" },
-  { id: "balanced", label: "Balanced" },
-  { id: "performance", label: "Perf" },
-];
 
 type SliderKey = "spin" | "heat" | "lens";
 
@@ -55,27 +42,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min)
 export default function Lab() {
   const [values, setValues] = useState({ spin: 1, heat: 1, lens: 1 });
   const [autoOrbit, setAutoOrbit] = useState(true);
-  const [qualityMode, setQualityMode] = useState<QualityMode>(
-    sceneControls.qualityMode
-  );
-  const [activeTier, setActiveTier] = useState<QualityTier>(
-    sceneControls.activeQualityTier
-  );
   const [dragging, setDragging] = useState(false);
-
-  useEffect(() => {
-    const onTier = (tier: QualityTier) => setActiveTier(tier);
-    sceneControls.qualityListeners.add(onTier);
-    setActiveTier(sceneControls.activeQualityTier);
-    return () => {
-      sceneControls.qualityListeners.delete(onTier);
-    };
-  }, []);
-
-  const selectQualityMode = (mode: QualityMode) => {
-    setQualityMode(mode);
-    sceneControls.qualityMode = mode;
-  };
   const stageRef = useRef<HTMLDivElement>(null);
   const orbitRef = useRef<HTMLSpanElement>(null);
   const dragRef = useRef<{
@@ -275,25 +242,6 @@ export default function Lab() {
             })}
           </div>
 
-          <div className="lab-quality" role="group" aria-label="Graphics quality">
-            <span className="lab-quality-label mono">
-              Quality · {TIER_PROFILES[activeTier]?.label ?? "High"}
-            </span>
-            <div className="lab-quality-pills">
-              {QUALITY_MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`lab-quality-pill ${qualityMode === m.id ? "is-active" : ""}`}
-                  aria-pressed={qualityMode === m.id}
-                  onClick={() => selectQualityMode(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="lab-console-foot">
             <button
               type="button"
@@ -336,7 +284,7 @@ export default function Lab() {
             Orbit <span ref={orbitRef}>0° / 0°</span>
           </span>
           <span className="lab-hud lab-hud-bl mono" aria-hidden="true">
-            WebGL · {TIER_PROFILES[activeTier]?.label ?? "High"}
+            Render: WebGL · real-time
           </span>
           <span className="lab-hud lab-hud-br mono" aria-hidden="true">
             Drag to orbit

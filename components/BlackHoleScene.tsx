@@ -1014,11 +1014,11 @@ export default function BlackHoleScene() {
     vortexPoints.frustumCulled = false;
     bhGroup.add(vortexPoints);
 
-    // 8. Flowing Space-Time Filaments (Ref #4 & #5)
-    const filamentGeo = buildSpaceTimeFilaments(
-      gpuCaps.isWebGL2 ? 84 : 46,
-      gpuCaps.isWebGL2 ? 42 : 28
-    );
+    // 8. Flowing Space-Time Filaments (dynamic drawRange scaling)
+    const FILAMENT_CURVES = gpuCaps.isWebGL2 ? 84 : 46;
+    const FILAMENT_SEGS = gpuCaps.isWebGL2 ? 42 : 28;
+    const FILAMENT_VERTS = FILAMENT_CURVES * FILAMENT_SEGS * 2;
+    const filamentGeo = buildSpaceTimeFilaments(FILAMENT_CURVES, FILAMENT_SEGS);
     const filamentUniforms = {
       uTime: { value: 0 },
       uSpin: { value: 1 },
@@ -1120,9 +1120,11 @@ export default function BlackHoleScene() {
     /* ---------------- WebGL2 MSAA + controlled monochrome bloom post-processing ---------------- */
 
     const initialProfile = TIER_PROFILES[activeTier];
+    const safeSamples = (n: number) =>
+      gpuCaps.isWebGL2 ? Math.min(n, gpuCaps.maxSamples) : 0;
     const composerRT = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.UnsignedByteType,
-      samples: gpuCaps.isWebGL2 ? initialProfile.msaaSamples : 0,
+      samples: safeSamples(initialProfile.msaaSamples),
     });
     const composer = new EffectComposer(renderer, composerRT);
     composer.addPass(new RenderPass(scene, camera));
@@ -1224,11 +1226,14 @@ export default function BlackHoleScene() {
       // Zero-allocation dynamic geometry density scaling via setDrawRange
       vortexGeo.setDrawRange(0, Math.round(VORTEX_COUNT * profile.particleRatio));
       starGeo.setDrawRange(0, Math.round(STAR_COUNT * profile.starRatio));
+      const filamentCount = Math.floor((FILAMENT_VERTS * profile.filamentRatio) / 2) * 2;
+      filamentGeo.setDrawRange(0, filamentCount);
       diskUniforms.uDetail.value = profile.fbmOctaves;
 
       // Update WebGL2 MSAA samples on the composer render target without recreating renderer
-      if (gpuCaps.isWebGL2 && composerRT.samples !== profile.msaaSamples) {
-        composerRT.samples = profile.msaaSamples;
+      const targetSamples = safeSamples(profile.msaaSamples);
+      if (gpuCaps.isWebGL2 && composerRT.samples !== targetSamples) {
+        composerRT.samples = targetSamples;
       }
 
       const w = viewportW;
@@ -1651,6 +1656,7 @@ export default function BlackHoleScene() {
     let raf = 0;
     let lastDim = -1;
     let lastFrame = performance.now();
+    let lastRenderAt = lastFrame;
     const startTime = lastFrame;
 
     let lastQualityMode: QualityMode = sceneControls.qualityMode;
@@ -1676,6 +1682,14 @@ export default function BlackHoleScene() {
       }
 
       const rawDt = (now - lastFrame) / 1000;
+
+      // Optional frame-pacing cap on Performance tier for thermal/battery stability
+      const minInterval = TIER_PROFILES[activeTier]?.minFrameIntervalMs ?? 0;
+      if (minInterval > 0 && !sceneControls.introActive && now - lastRenderAt < minInterval) {
+        return;
+      }
+      lastRenderAt = now;
+
       const dt = Math.min(Math.max(rawDt, 0), 0.05);
       lastFrame = now;
       const elapsed = Math.max((now - startTime) / 1000, 0);

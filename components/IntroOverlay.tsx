@@ -293,6 +293,8 @@ export default function IntroOverlay() {
             <div ref={hubbleCraftRef} className="intro-hubble-craft">
               <img
                 src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/hubble-telescope.webp`}
+                srcSet={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/hubble-telescope-sm.webp 360w, ${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/hubble-telescope.webp 640w`}
+                sizes="(max-width: 600px) 160px, 320px"
                 alt=""
                 width={640}
                 height={517}
