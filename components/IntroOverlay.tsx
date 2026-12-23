@@ -245,11 +245,11 @@ export default function IntroOverlay() {
       <div className="intro-topline">
         <span className="intro-brand">
           <img
-            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png`}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png?v=2`}
             alt=""
             aria-hidden="true"
             width={280}
-            height={136}
+            height={114}
             className="intro-brand-symbol"
             decoding="async"
             fetchPriority="high"
