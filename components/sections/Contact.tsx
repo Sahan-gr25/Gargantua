@@ -179,7 +179,6 @@ export default function Contact() {
                         placeholder="Ada Lovelace"
                         autoComplete="name"
                         required
-                        aria-required="true"
                         onInput={() => clearError("name")}
                         {...fieldProps("name")}
                       />
@@ -198,7 +197,6 @@ export default function Contact() {
                         placeholder="ada@company.com"
                         autoComplete="email"
                         required
-                        aria-required="true"
                         onInput={() => clearError("email")}
                         {...fieldProps("email")}
                       />
@@ -254,7 +252,6 @@ export default function Contact() {
                       rows={5}
                       placeholder="What are you building, who is it for, and when do you want to launch?"
                       required
-                      aria-required="true"
                       onInput={() => clearError("message")}
                       {...fieldProps("message")}
                     />

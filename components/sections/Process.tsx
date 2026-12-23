@@ -64,6 +64,7 @@ export default function Process() {
               }`}
             >
               <div className="process-step-inner">
+                <span className="process-orbit-node" aria-hidden="true" />
                 <span className="process-step-num mono" aria-hidden="true">
                   {step.number}
                 </span>

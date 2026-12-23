@@ -223,8 +223,16 @@ export default function Lab() {
                     max={lim.max}
                     step={lim.step}
                     value={value}
+                    aria-valuetext={s.format(value)}
                     onChange={(e) => updateSlider(s.key, parseFloat(e.target.value))}
-                    style={{ "--val": `${pct}%` } as CSSProperties}
+                    style={
+                      {
+                        "--val": `${pct}%`,
+                        "--control-value": value,
+                        "--attr-min": lim.min,
+                        "--attr-max": lim.max,
+                      } as CSSProperties
+                    }
                     aria-describedby={`${id}-hint`}
                   />
                   <p className="lab-slider-hint" id={`${id}-hint`}>
@@ -285,6 +293,7 @@ export default function Lab() {
           <span className="lab-reticle" aria-hidden="true">
             <span className="reticle-ring reticle-ring-a" />
             <span className="reticle-ring reticle-ring-b" />
+            <span className="reticle-cross" />
           </span>
         </div>
       </div>

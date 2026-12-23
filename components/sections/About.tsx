@@ -71,10 +71,10 @@ export default function About() {
 
       const pp = p * N;
       chapters.forEach((ch, i) => {
-        const enter = i === 0 ? 1 : smooth((pp - i) / 0.22);
-        const exit = i === N - 1 ? 0 : smooth((pp - (i + 0.78)) / 0.22);
+        const enter = i === 0 ? 1 : smooth((pp - (i - 0.06)) / 0.2);
+        const exit = i === N - 1 ? 0 : smooth((pp - (i + 0.84)) / 0.2);
         const o = Math.max(0, Math.min(1, enter * (1 - exit)));
-        const ty = (1 - enter) * 46 - exit * 46;
+        const ty = (1 - enter) * 42 - exit * 42;
         ch.style.opacity = o.toFixed(3);
         ch.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)`;
         ch.style.pointerEvents = o > 0.5 ? "auto" : "none";
