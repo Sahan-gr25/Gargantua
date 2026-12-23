@@ -22,6 +22,7 @@ export default function Navbar() {
       ticking = false;
       const y = window.scrollY;
       setScrolled(y > 24);
+      if (y < 120) setActive("");
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(y / max, 1) : 0);
     };
@@ -31,12 +32,19 @@ export default function Navbar() {
         requestAnimationFrame(update);
       }
     };
+    const onHeroReset = () => {
+      setActive("");
+      setScrolled(false);
+      setProgress(0);
+    };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("gargantua:hero-reset", onHeroReset);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("gargantua:hero-reset", onHeroReset);
     };
   }, []);
 

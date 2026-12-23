@@ -11,6 +11,28 @@ const LEAVE_DURATION_MS = 900;
 
 type Phase = "active" | "leaving" | "done";
 
+function isPageReload(): boolean {
+  if (typeof window === "undefined") return false;
+  if ((window as Window & { __GARGANTUA_RELOAD?: boolean }).__GARGANTUA_RELOAD) {
+    return true;
+  }
+  try {
+    const nav = performance.getEntriesByType?.("navigation")?.[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (nav) return nav.type === "reload";
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function forceScrollTop() {
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+}
+
 export default function IntroOverlay() {
   const [phase, setPhase] = useState<Phase>("active");
   const [isHandoff, setIsHandoff] = useState(false);
@@ -19,6 +41,7 @@ export default function IntroOverlay() {
   const finishedRef = useRef(false);
   const handoffRef = useRef(false);
   const readyRef = useRef(false);
+  const wasReloadRef = useRef(false);
 
   const hubbleCraftRef = useRef<HTMLDivElement>(null);
   const hubbleTrailRef = useRef<SVGPathElement>(null);
@@ -74,20 +97,30 @@ export default function IntroOverlay() {
 
   const restoreScrollTarget = useCallback(() => {
     const hash = window.location.hash;
-    if (hash && hash.length > 1) {
-      // Preserve intentional deep-link navigation (e.g. /#lab, /#contact)
+    // Only honour an intentional deep-link on a non-reload fresh visit
+    if (!wasReloadRef.current && hash && hash.length > 1) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
         target.scrollIntoView({ behavior: "smooth" });
         return;
       }
     }
-    // Normal fresh visit: always land cleanly at the top Hero section (y = 0)
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    // Reload or normal fresh visit: guarantee Hero at scroll position 0
+    if (wasReloadRef.current && window.location.hash) {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
+    forceScrollTop();
+    window.dispatchEvent(new Event("gargantua:hero-reset"));
     requestAnimationFrame(() => {
-      if (!window.location.hash) {
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      if (wasReloadRef.current || !window.location.hash) {
+        forceScrollTop();
+        window.dispatchEvent(new Event("gargantua:hero-reset"));
       }
+      (window as Window & { __GARGANTUA_RELOAD_LOCK?: boolean }).__GARGANTUA_RELOAD_LOCK = false;
     });
   }, []);
 
@@ -102,10 +135,11 @@ export default function IntroOverlay() {
 
       updateHubblePose(1);
 
-      // Unlock scroll and guarantee fresh visits land at Hero (y = 0), never About
+      // Unlock scroll, flush layout, and guarantee fresh/reloaded visits land at Hero (y = 0)
       document.documentElement.classList.remove("intro-locked");
       document.body.classList.remove("intro-active");
       document.body.style.overflow = "";
+      void document.documentElement.offsetHeight;
       restoreScrollTarget();
 
       setIsHandoff(true);
@@ -119,6 +153,24 @@ export default function IntroOverlay() {
   );
 
   useEffect(() => {
+    const reloaded = isPageReload();
+    wasReloadRef.current = reloaded;
+
+    if (reloaded) {
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = "manual";
+      }
+      if (window.location.hash) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+      }
+      forceScrollTop();
+      window.dispatchEvent(new Event("gargantua:hero-reset"));
+    }
+
     // Respect prefers-reduced-motion immediately
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finishedRef.current = true;
@@ -128,17 +180,26 @@ export default function IntroOverlay() {
       sceneControls.introActive = false;
       document.documentElement.classList.remove("intro-locked");
       document.body.classList.remove("intro-active");
+      document.body.style.overflow = "";
+      if (reloaded) {
+        forceScrollTop();
+        requestAnimationFrame(() => {
+          forceScrollTop();
+          window.dispatchEvent(new Event("gargantua:hero-reset"));
+          (window as Window & { __GARGANTUA_RELOAD_LOCK?: boolean }).__GARGANTUA_RELOAD_LOCK = false;
+        });
+      }
       setPhase("done");
       return;
     }
 
-    const hasDeepLink = window.location.hash.length > 1;
+    const hasDeepLink = !reloaded && window.location.hash.length > 1;
     if (!hasDeepLink) {
-      // Prevent browser scroll restoration from jumping to #about on reload
+      // Prevent browser scroll restoration from jumping back to previous section
       if ("scrollRestoration" in window.history) {
         window.history.scrollRestoration = "manual";
       }
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      forceScrollTop();
     }
 
     finishedRef.current = false;

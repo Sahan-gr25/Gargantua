@@ -82,6 +82,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var e=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var r=e?e.type==="reload":(performance.navigation&&performance.navigation.type===1);if(r){if("scrollRestoration"in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);window.__GARGANTUA_RELOAD=true;window.__GARGANTUA_RELOAD_LOCK=true;var z=function(){if(window.__GARGANTUA_RELOAD_LOCK){document.documentElement.scrollTop=0;if(document.body)document.body.scrollTop=0;window.scrollTo(0,0);}};z();document.addEventListener("DOMContentLoaded",z,{once:true});window.addEventListener("load",z,{once:true});window.addEventListener("pageshow",z,{once:true});}}catch(_){}})();`,
+          }}
+        />
         <link
           rel="preload"
           as="image"
