@@ -2,8 +2,18 @@
  * Shared live state between the Singularity Lab UI, the cinematic intro
  * choreography, and the persistent Three.js scene.
  * Kept as a plain mutable module singleton so dragging a slider or stepping
- * the intro timeline never re-renders the WebGL scene component tree.
+ * the authoritative intro timeline never triggers unnecessary React re-renders.
  */
+
+export const INTRO_DURATION = 5.0; // 5-second countdown
+export const INTRO_HANDOFF_TIME = 4.05; // transition caption to "A new universe is coming online."
+
+export type IntroFrameListener = (state: {
+  elapsed: number;
+  progress: number;
+  ready: boolean;
+  done: boolean;
+}) => void;
 
 export type SceneControlState = {
   /** Accretion ring spin multiplier (0.2 – 2.4) */
@@ -19,12 +29,18 @@ export type SceneControlState = {
   autoOrbit: boolean;
   /** True while the 5-second monochrome singularity intro is active */
   introActive: boolean;
+  /** Authoritative intro elapsed seconds (0 -> INTRO_DURATION), driven by BlackHoleScene rAF */
+  introElapsed: number;
   /** Normalized intro progress (0 -> 1 over the countdown & handoff) */
   introProgress: number;
   /** True when the user skipped the intro (immediate handoff to hero pose) */
   introSkipped: boolean;
-  /** True once the WebGL scene has initialized and rendered its first frame */
+  /** True once WebGL shaders are compiled and initial warm frames have rendered */
   sceneReady: boolean;
+  /** True if WebGL failed to initialize (IntroOverlay falls back to lightweight timer) */
+  webglFailed: boolean;
+  /** Optional single subscriber for IntroOverlay DOM ref updates (zero React re-renders per frame) */
+  onIntroFrame: IntroFrameListener | null;
 };
 
 export const LAB_LIMITS = {
@@ -41,9 +57,12 @@ export const sceneControls: SceneControlState = {
   pitch: 0,
   autoOrbit: true,
   introActive: true,
+  introElapsed: 0,
   introProgress: 0,
   introSkipped: false,
   sceneReady: false,
+  webglFailed: false,
+  onIntroFrame: null,
 };
 
 export type LabPreset = {

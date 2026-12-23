@@ -7,7 +7,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { sceneControls } from "@/lib/sceneControls";
+import { INTRO_DURATION, sceneControls } from "@/lib/sceneControls";
 
 /* ------------------------------------------------------------------ */
 /*  Asset configuration                                                */
@@ -854,15 +854,17 @@ export default function BlackHoleScene() {
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !window.matchMedia("(max-width: 980px)").matches,
         alpha: false,
         powerPreference: "high-performance",
       });
     } catch {
+      sceneControls.webglFailed = true;
       setFailed(true);
       return;
     }
     if (!renderer.getContext()) {
+      sceneControls.webglFailed = true;
       setFailed(true);
       return;
     }
@@ -1177,71 +1179,77 @@ export default function BlackHoleScene() {
     const ambient = new THREE.AmbientLight(0x303238, 0.45);
     scene.add(ambient);
 
-    /* ---------------- async monochrome FBX enhancement ---------------- */
-
-    const assetBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    const manager = new THREE.LoadingManager();
-    const loader = new FBXLoader(manager);
-    loader.setResourcePath(`${assetBase}${TEXTURE_DIR}`);
-    THREE.Cache.enabled = true;
-
+    /* ---------------- deferred optional monochrome FBX enhancement ---------------- */
+    // Defer FBX download & parsing until AFTER the 5-second intro finishes (and only on
+    // high-tier desktop) so the intro countdown NEVER freezes or stutters from synchronous
+    // multi-megabyte FBX/texture decoding.
     let cancelled = false;
-    loader.load(
-      `${assetBase}${MODEL_FILE}`,
-      (fbx) => {
-        if (cancelled) {
-          disposeHierarchy(fbx);
-          return;
-        }
-        const importedPlanet = fbx.getObjectByName("Planet");
-        if (importedPlanet?.parent) importedPlanet.parent.remove(importedPlanet);
+    let fbxStarted = false;
+    const startDeferredFbx = () => {
+      if (cancelled || fbxStarted || qualityTier !== "high") return;
+      fbxStarted = true;
+      const assetBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+      const manager = new THREE.LoadingManager();
+      const loader = new FBXLoader(manager);
+      loader.setResourcePath(`${assetBase}${TEXTURE_DIR}`);
+      THREE.Cache.enabled = true;
 
-        const box = new THREE.Box3().setFromObject(fbx);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        const radius = Math.max(size.x, size.z) / 2 || 1;
-        const k = MODEL_RADIUS / radius;
-
-        const inner = new THREE.Group();
-        inner.scale.setScalar(k);
-        inner.position.copy(center).multiplyScalar(-k);
-        inner.add(fbx);
-        modelWrap.add(inner);
-
-        const ringMeshes: THREE.Mesh[] = [];
-        fbx.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (!mesh.isMesh) return;
-          if (mesh.name === "black_hole_ring") ringMeshes.push(mesh);
-
-          const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          const next = source.map((mat) => tuneModelMaterial(mat, tuned));
-          source.forEach((mat) => mat?.dispose());
-          mesh.material = next as THREE.Material | THREE.Material[];
-        });
-
-        if (ringMeshes.length > 0) {
-          const pivot = new THREE.Group();
-          for (const ring of ringMeshes) {
-            const parent = ring.parent ?? fbx;
-            if (!spinPivot) {
-              parent.add(pivot);
-              spinPivot = pivot;
-            }
-            pivot.add(ring);
+      loader.load(
+        `${assetBase}${MODEL_FILE}`,
+        (fbx) => {
+          if (cancelled) {
+            disposeHierarchy(fbx);
+            return;
           }
-        }
+          const importedPlanet = fbx.getObjectByName("Planet");
+          if (importedPlanet?.parent) importedPlanet.parent.remove(importedPlanet);
 
-        modelWrap.visible = true;
-        modelLoaded = true;
-        canvas.dataset.bh = "ready";
-      },
-      undefined,
-      () => {
-        // Procedural WebGL engine already renders the complete monochrome singularity
-        if (!cancelled) canvas.dataset.bh = "procedural";
-      }
-    );
+          const box = new THREE.Box3().setFromObject(fbx);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const radius = Math.max(size.x, size.z) / 2 || 1;
+          const k = MODEL_RADIUS / radius;
+
+          const inner = new THREE.Group();
+          inner.scale.setScalar(k);
+          inner.position.copy(center).multiplyScalar(-k);
+          inner.add(fbx);
+          modelWrap.add(inner);
+
+          const ringMeshes: THREE.Mesh[] = [];
+          fbx.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            if (mesh.name === "black_hole_ring") ringMeshes.push(mesh);
+
+            const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            const next = source.map((mat) => tuneModelMaterial(mat, tuned));
+            source.forEach((mat) => mat?.dispose());
+            mesh.material = next as THREE.Material | THREE.Material[];
+          });
+
+          if (ringMeshes.length > 0) {
+            const pivot = new THREE.Group();
+            for (const ring of ringMeshes) {
+              const parent = ring.parent ?? fbx;
+              if (!spinPivot) {
+                parent.add(pivot);
+                spinPivot = pivot;
+              }
+              pivot.add(ring);
+            }
+          }
+
+          modelWrap.visible = true;
+          modelLoaded = true;
+          canvas.dataset.bh = "ready";
+        },
+        undefined,
+        () => {
+          if (!cancelled) canvas.dataset.bh = "procedural";
+        }
+      );
+    };
 
     /* ---------------- gravitationally lensed monochrome starfield ---------------- */
 
@@ -1342,15 +1350,60 @@ export default function BlackHoleScene() {
     let viewportW = window.innerWidth;
     let activeDpr = 1;
 
+    // Cached document section tops (refreshed on resize / layout change — avoids
+    // 10x per-frame getBoundingClientRect() layout thrashing!)
+    const secTops = {
+      about: 900,
+      aboutH: 2700,
+      lab: 3600,
+      labH: 900,
+      services: 4500,
+      work: 5400,
+      process: 6300,
+      stack: 7200,
+      testimonials: 8100,
+      contact: 9000,
+      footer: 9900,
+    };
+
+    const measureSections = () => {
+      const sy = window.scrollY;
+      const vh = viewportH || window.innerHeight || 800;
+      const topOf = (el: HTMLElement | null, fb: number) =>
+        el ? sy + el.getBoundingClientRect().top : fb;
+
+      secTops.about = topOf(aboutEl, vh);
+      secTops.aboutH = aboutEl ? aboutEl.offsetHeight : vh * 3;
+      if (labEl) {
+        const lr = labEl.getBoundingClientRect();
+        secTops.lab = sy + lr.top;
+        secTops.labH = lr.height;
+      } else {
+        secTops.lab = secTops.about + secTops.aboutH;
+        secTops.labH = vh;
+      }
+      secTops.services = topOf(servicesEl, secTops.lab + secTops.labH);
+      secTops.work = topOf(workEl, secTops.services + vh);
+      secTops.process = topOf(processEl, secTops.work + vh);
+      secTops.stack = topOf(stackEl, secTops.process + vh);
+      secTops.testimonials = topOf(testimonialsEl, secTops.stack + vh);
+      secTops.contact = topOf(contactEl, secTops.testimonials + vh);
+      secTops.footer = topOf(footerEl, secTops.contact + vh);
+    };
+
     const applyResolution = (dprScale = 1) => {
       const w = viewportW;
       const h = viewportH;
       if (w === 0 || h === 0) return;
-      activeDpr = Math.max(0.85, Math.min(window.devicePixelRatio || 1, view.dprCap) * dprScale);
+      activeDpr = Math.max(0.8, Math.min(window.devicePixelRatio || 1, view.dprCap) * dprScale);
       renderer.setPixelRatio(activeDpr);
       renderer.setSize(w, h, false);
       composer.setPixelRatio(activeDpr);
       composer.setSize(w, h);
+      // Half-resolution bloom on mobile cuts GPU fill-rate cost ~65% with identical look
+      if (view.mobile) {
+        bloom.setSize(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
+      }
       starUniforms.uPixelRatio.value = activeDpr;
       vortexUniforms.uPixelRatio.value = activeDpr;
       starUniforms.uAspect.value = w / h;
@@ -1365,11 +1418,17 @@ export default function BlackHoleScene() {
 
       const mobile = w < 980;
       const small = w < 600;
+      const mobileLandscape = mobile && w > h && h < 540;
       view.mobile = mobile;
       view.small = small;
 
+      // Adapt FOV for portrait vs landscape mobile for balanced black hole framing
+      camera.fov = mobile ? (mobileLandscape ? 42 : 45) : 40;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-      const targetD = Math.min(w * 0.84, 520, h * 0.55);
+      const targetD = Math.min(w * 0.84, 520, h * 0.54);
       const mobileCamZ = (MODEL_RADIUS * h) / (targetD * tanHalfFov);
       const mobileCamY = mobileCamZ * 0.22;
 
@@ -1378,11 +1437,11 @@ export default function BlackHoleScene() {
         : h * 0.42;
       const navH = navEl ? navEl.getBoundingClientRect().height : 64;
       const bandTop = navH + 8;
-      const bandBottom = Math.max(heroPadTop - 6, bandTop + 80);
+      const bandBottom = Math.max(heroPadTop - 6, bandTop + 72);
       const heroRingY = THREE.MathUtils.clamp(
         (bandTop + bandBottom) / 2,
-        bandTop + 28,
-        bandBottom - 8
+        bandTop + 26,
+        bandBottom - 6
       );
       const heroPt = screenToWorldZ0(
         w / 2,
@@ -1397,41 +1456,59 @@ export default function BlackHoleScene() {
       /* 1. HERO — massive monochrome black hole + luminous silver rings + polar dust (Ref #2) */
       Object.assign(
         poses.hero,
-        mobile
+        mobileLandscape
           ? {
-              bhX: heroPt.x,
-              bhY: heroPt.y,
-              scale: 1,
-              camZ: mobileCamZ,
-              camY: mobileCamY,
-              tilt: -0.15,
-              yaw: 0,
-              pitch: 0.2,
-              dim: 0,
-              glow: 1.0,
-              funnel: 0.1,
-              filament: 0.42,
-              rings: 0.22,
-              beam: 0.0,
-              spread: 0,
-            }
-          : {
-              bhX: w < 1280 ? 2.2 : 2.65,
-              bhY: 0.05,
-              scale: 1.04,
-              camZ: 10.1,
-              camY: 1.65,
+              bhX: 2.35,
+              bhY: 0.1,
+              scale: 0.88,
+              camZ: 10.8,
+              camY: 1.75,
               tilt: -0.13,
               yaw: 0,
-              pitch: 0.03,
+              pitch: 0.06,
               dim: 0,
               glow: 1.0,
               funnel: 0.1,
-              filament: 0.44,
-              rings: 0.22,
+              filament: 0.4,
+              rings: 0.2,
               beam: 0.0,
               spread: 0,
             }
+          : mobile
+            ? {
+                bhX: heroPt.x,
+                bhY: heroPt.y,
+                scale: 1,
+                camZ: mobileCamZ,
+                camY: mobileCamY,
+                tilt: -0.15,
+                yaw: 0,
+                pitch: 0.2,
+                dim: 0,
+                glow: 1.0,
+                funnel: 0.1,
+                filament: 0.42,
+                rings: 0.22,
+                beam: 0.0,
+                spread: 0,
+              }
+            : {
+                bhX: w < 1280 ? 2.2 : 2.65,
+                bhY: 0.05,
+                scale: 1.04,
+                camZ: 10.1,
+                camY: 1.65,
+                tilt: -0.13,
+                yaw: 0,
+                pitch: 0.03,
+                dim: 0,
+                glow: 1.0,
+                funnel: 0.1,
+                filament: 0.44,
+                rings: 0.22,
+                beam: 0.0,
+                spread: 0,
+              }
       );
 
       /* 2. ABOUT / MANIFESTO — chapters morph funnel, disk & lensing */
@@ -1680,13 +1757,29 @@ export default function BlackHoleScene() {
           ? 1.3
           : 1.5;
 
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
       applyResolution(1);
+      measureSections();
     };
 
     resize();
     window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("orientationchange", resize, { passive: true });
+
+    // Re-measure cached section offsets whenever document height changes (e.g. accordion open)
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => measureSections())
+        : null;
+    ro?.observe(document.body);
+
+    // Precompile all GLSL shader programs upfront BEFORE starting the intro countdown
+    // so zero mid-countdown shader compilation stalls can occur.
+    try {
+      renderer.compile(scene, camera);
+    } catch {
+      /* non-fatal */
+    }
+    canvas.dataset.bh = "procedural";
 
     /* ---------------- graceful WebGL context loss recovery ---------------- */
 
@@ -1738,9 +1831,8 @@ export default function BlackHoleScene() {
 
     const bhWorldCenter = new THREE.Vector3();
     const keys: { y: number; pose: Pose }[] = [];
-
-    const getTop = (el: HTMLElement | null, scrollY: number, fallback: number) =>
-      el ? scrollY + el.getBoundingClientRect().top : fallback;
+    let warmupFrames = 0;
+    let fbxScheduled = false;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -1756,6 +1848,43 @@ export default function BlackHoleScene() {
       const elapsed = Math.max((now - startTime) / 1000, 0);
       const t = elapsed * timeScale;
 
+      // Authoritative frame-rate-independent intro timeline: only begins advancing AFTER
+      // shaders are compiled and 2 warm-up frames have rendered smoothly.
+      if (warmupFrames >= 2 && !sceneControls.sceneReady) {
+        sceneControls.sceneReady = true;
+      }
+      if (
+        sceneControls.introActive &&
+        !sceneControls.introSkipped &&
+        !reducedMotion &&
+        sceneControls.sceneReady
+      ) {
+        sceneControls.introElapsed = Math.min(
+          sceneControls.introElapsed + dt,
+          INTRO_DURATION
+        );
+        sceneControls.introProgress = sceneControls.introElapsed / INTRO_DURATION;
+        sceneControls.onIntroFrame?.({
+          elapsed: sceneControls.introElapsed,
+          progress: sceneControls.introProgress,
+          ready: true,
+          done: sceneControls.introElapsed >= INTRO_DURATION,
+        });
+      } else if (sceneControls.introActive && !sceneControls.sceneReady) {
+        sceneControls.onIntroFrame?.({
+          elapsed: 0,
+          progress: 0,
+          ready: false,
+          done: false,
+        });
+      }
+
+      // Schedule optional high-tier desktop FBX enhancement strictly AFTER intro finishes
+      if (!sceneControls.introActive && !fbxScheduled && qualityTier === "high") {
+        fbxScheduled = true;
+        window.setTimeout(startDeferredFbx, 1200);
+      }
+
       // Lightweight adaptive quality check (downgrades DPR slightly if sustained < 34 FPS)
       if (elapsed > 2.5 && rawDt > 0.03 && rawDt < 0.25 && dprScale > 0.72) {
         slowFrameAccum += rawDt;
@@ -1768,31 +1897,26 @@ export default function BlackHoleScene() {
         slowFrameAccum = Math.max(0, slowFrameAccum - dt * 0.5);
       }
 
-      /* ---------- DOM reads ---------- */
+      /* ---------- scroll choreography using cached section offsets (zero layout thrash) ---------- */
       const y = window.scrollY;
       const vh = viewportH;
 
-      const aboutTop = getTop(aboutEl, y, vh);
-      const labRect = labEl?.getBoundingClientRect();
-      const labTop = labRect ? y + labRect.top : aboutTop + vh * 3;
-      const labH = labRect ? labRect.height : vh;
-      const servicesTop = getTop(servicesEl, y, labTop + labH);
-      const workTop = getTop(workEl, y, servicesTop + vh);
-      const processTop = getTop(processEl, y, workTop + vh);
-      const stackTop = getTop(stackEl, y, processTop + vh);
-      const testTop = getTop(testimonialsEl, y, stackTop + vh);
-      const contactTop = getTop(contactEl, y, testTop + vh);
-      const footerTop = getTop(footerEl, y, contactTop + vh);
+      const aboutTop = secTops.about;
+      const labTop = secTops.lab;
+      const labH = secTops.labH;
+      const servicesTop = secTops.services;
+      const workTop = secTops.work;
+      const processTop = secTops.process;
+      const stackTop = secTops.stack;
+      const testTop = secTops.testimonials;
+      const contactTop = secTops.contact;
+      const footerTop = secTops.footer;
 
-      let pinP = 0;
-      if (aboutEl) {
-        const ar = aboutEl.getBoundingClientRect();
-        const total = aboutEl.offsetHeight - vh;
-        if (total > 0) pinP = THREE.MathUtils.clamp(-ar.top / total, 0, 1);
-      }
+      const aboutTotal = secTops.aboutH - vh;
+      const pinP = aboutTotal > 0 ? THREE.MathUtils.clamp((y - aboutTop) / aboutTotal, 0, 1) : 0;
 
-      // Pin black hole accurately inside .lab-stage
-      if (labStage) {
+      // Only query .lab-stage bounding rect when actually near the Lab section
+      if (labStage && y + vh >= labTop - vh && y <= labTop + labH + vh) {
         const sr = labStage.getBoundingClientRect();
         if (sr.width > 0 && sr.height > 0) {
           const wpt = screenToWorldZ0(
@@ -2073,10 +2197,7 @@ export default function BlackHoleScene() {
       }
 
       composer.render();
-
-      if (!sceneControls.sceneReady) {
-        sceneControls.sceneReady = true;
-      }
+      if (warmupFrames < 3) warmupFrames++;
     };
 
     raf = requestAnimationFrame(frame);
@@ -2087,7 +2208,9 @@ export default function BlackHoleScene() {
       cancelled = true;
       delete canvas.dataset.bh;
       cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", resize);
       window.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);

@@ -1,81 +1,185 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sceneControls } from "@/lib/sceneControls";
+import {
+  INTRO_DURATION,
+  INTRO_HANDOFF_TIME,
+  sceneControls,
+} from "@/lib/sceneControls";
 
-const INTRO_DURATION = 5.0; // 5-second countdown matching the original live website
-const HANDOFF_START = 4.05; // transition caption to "A new universe is coming online."
-const LEAVE_DURATION_MS = 950;
+const LEAVE_DURATION_MS = 900;
 
 type Phase = "active" | "leaving" | "done";
 
 export default function IntroOverlay() {
   const [phase, setPhase] = useState<Phase>("active");
-  const [elapsed, setElapsed] = useState(0);
+  const [isHandoff, setIsHandoff] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
+
   const finishedRef = useRef(false);
+  const handoffRef = useRef(false);
+  const readyRef = useRef(false);
+  const lastSecRef = useRef(5);
+
+  const clockTimeRef = useRef<HTMLElement>(null);
+  const clockWrapRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLSpanElement>(null);
   const skipBtnRef = useRef<HTMLButtonElement>(null);
 
-  const completeIntro = useCallback((skipped: boolean) => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    sceneControls.introSkipped = skipped;
-    sceneControls.introProgress = 1;
-    sceneControls.introActive = false;
-    setElapsed(INTRO_DURATION);
-    setPhase("leaving");
-
-    window.setTimeout(() => {
-      setPhase("done");
-    }, LEAVE_DURATION_MS);
+  const restoreScrollTarget = useCallback(() => {
+    const hash = window.location.hash;
+    if (hash && hash.length > 1) {
+      // Preserve intentional deep-link navigation (e.g. /#lab, /#contact)
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    // Normal fresh visit: always land cleanly at the top Hero section (y = 0)
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    requestAnimationFrame(() => {
+      if (!window.location.hash) {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      }
+    });
   }, []);
 
-  /* Skip immediately when user prefers reduced motion */
+  const completeIntro = useCallback(
+    (skipped: boolean) => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      sceneControls.introSkipped = skipped;
+      sceneControls.introElapsed = INTRO_DURATION;
+      sceneControls.introProgress = 1;
+      sceneControls.introActive = false;
+
+      if (clockTimeRef.current) clockTimeRef.current.textContent = "00:00";
+      if (progressFillRef.current) progressFillRef.current.style.width = "100%";
+      if (progressBarRef.current) {
+        progressBarRef.current.setAttribute("aria-valuenow", "100");
+      }
+
+      // Unlock scroll and guarantee fresh visits land at Hero (y = 0), never About
+      document.documentElement.classList.remove("intro-locked");
+      document.body.classList.remove("intro-active");
+      document.body.style.overflow = "";
+      restoreScrollTarget();
+
+      setIsHandoff(true);
+      setPhase("leaving");
+
+      window.setTimeout(() => {
+        setPhase("done");
+      }, LEAVE_DURATION_MS);
+    },
+    [restoreScrollTarget]
+  );
+
   useEffect(() => {
+    // Respect prefers-reduced-motion immediately
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finishedRef.current = true;
       sceneControls.introSkipped = true;
+      sceneControls.introElapsed = INTRO_DURATION;
       sceneControls.introProgress = 1;
       sceneControls.introActive = false;
+      document.documentElement.classList.remove("intro-locked");
+      document.body.classList.remove("intro-active");
       setPhase("done");
       return;
     }
 
+    const hasDeepLink = window.location.hash.length > 1;
+    if (!hasDeepLink) {
+      // Prevent browser scroll restoration from jumping to #about on reload
+      if ("scrollRestoration" in window.history) {
+        window.history.scrollRestoration = "manual";
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    }
+
+    finishedRef.current = false;
+    handoffRef.current = false;
+    readyRef.current = sceneControls.sceneReady;
+    lastSecRef.current = 5;
+
     sceneControls.introActive = true;
+    sceneControls.introElapsed = 0;
     sceneControls.introProgress = 0;
     sceneControls.introSkipped = false;
 
-    const prevOverflow = document.body.style.overflow;
+    document.documentElement.classList.add("intro-locked");
+    document.body.classList.add("intro-active");
     document.body.style.overflow = "hidden";
 
-    const start = performance.now();
-    let raf = 0;
-    let lastSecShown = -1;
-
-    const tick = (now: number) => {
+    // Subscribe to BlackHoleScene's single authoritative rAF loop (zero duplicate rAF,
+    // zero per-frame React re-renders)
+    sceneControls.onIntroFrame = ({ elapsed, progress, ready, done }) => {
       if (finishedRef.current) return;
-      const sec = Math.min((now - start) / 1000, INTRO_DURATION);
-      const progress = sec / INTRO_DURATION;
-      sceneControls.introProgress = progress;
 
-      if (sceneControls.sceneReady && !sceneReady) {
+      if (ready && !readyRef.current) {
+        readyRef.current = true;
         setSceneReady(true);
       }
 
-      // Throttle React updates to ~20fps while keeping WebGL at 60fps via sceneControls
-      if (Math.abs(sec - lastSecShown) >= 0.05 || sec >= INTRO_DURATION) {
-        lastSecShown = sec;
-        setElapsed(sec);
+      const remaining = Math.max(0, Math.ceil(INTRO_DURATION - elapsed));
+      if (remaining !== lastSecRef.current) {
+        lastSecRef.current = remaining;
+        if (clockTimeRef.current) {
+          clockTimeRef.current.textContent = `00:${String(remaining).padStart(2, "0")}`;
+        }
+        if (clockWrapRef.current) {
+          clockWrapRef.current.setAttribute(
+            "aria-label",
+            `Intro ends in ${remaining} seconds`
+          );
+        }
       }
 
-      if (sec >= INTRO_DURATION) {
-        completeIntro(false);
-        return;
+      const pct = Math.min(Math.max(progress * 100, 0), 100);
+      if (progressFillRef.current) {
+        progressFillRef.current.style.width = `${pct.toFixed(2)}%`;
       }
-      raf = requestAnimationFrame(tick);
+      if (progressBarRef.current) {
+        progressBarRef.current.setAttribute("aria-valuenow", String(Math.round(pct)));
+      }
+
+      if (elapsed >= INTRO_HANDOFF_TIME && !handoffRef.current) {
+        handoffRef.current = true;
+        setIsHandoff(true);
+      }
+
+      if (done || elapsed >= INTRO_DURATION) {
+        completeIntro(false);
+      }
     };
 
-    raf = requestAnimationFrame(tick);
+    // Graceful fallback timer ONLY if WebGL failed to initialize
+    let fallbackRaf = 0;
+    const fallbackCheck = window.setTimeout(() => {
+      if (finishedRef.current || sceneControls.sceneReady) return;
+      // Either WebGL failed or context is severely delayed — drive fallback cleanly
+      let lastT = performance.now();
+      let acc = sceneControls.introElapsed;
+      const step = (now: number) => {
+        if (finishedRef.current || sceneControls.sceneReady) return;
+        const dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        acc = Math.min(acc + dt, INTRO_DURATION);
+        sceneControls.introElapsed = acc;
+        sceneControls.introProgress = acc / INTRO_DURATION;
+        sceneControls.onIntroFrame?.({
+          elapsed: acc,
+          progress: acc / INTRO_DURATION,
+          ready: false,
+          done: acc >= INTRO_DURATION,
+        });
+        if (acc < INTRO_DURATION) fallbackRaf = requestAnimationFrame(step);
+      };
+      fallbackRaf = requestAnimationFrame(step);
+    }, 1800);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -85,29 +189,18 @@ export default function IntroOverlay() {
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      cancelAnimationFrame(raf);
+      sceneControls.onIntroFrame = null;
+      window.clearTimeout(fallbackCheck);
+      if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
       window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [completeIntro, sceneReady]);
-
-  /* Lock scroll & hide underlying site chrome while active; unlock immediately on handoff */
-  useEffect(() => {
-    const active = phase === "active";
-    document.body.classList.toggle("intro-active", active);
-    if (!active) {
-      document.body.style.overflow = "";
-    }
-    return () => {
+      document.documentElement.classList.remove("intro-locked");
       document.body.classList.remove("intro-active");
+      document.body.style.overflow = "";
     };
-  }, [phase]);
+  }, [completeIntro]);
 
   if (phase === "done") return null;
 
-  const progress = Math.min(elapsed / INTRO_DURATION, 1);
-  const remaining = Math.max(0, Math.ceil(INTRO_DURATION - elapsed));
-  const isHandoff = elapsed >= HANDOFF_START || phase === "leaving";
   const isLeaving = phase === "leaving";
 
   const clockLabel = isHandoff
@@ -138,13 +231,14 @@ export default function IntroOverlay() {
       <div className="intro-topline">
         <span className="intro-wordmark">GARGANTUA</span>
         <div
+          ref={clockWrapRef}
           className="intro-clock"
           role="timer"
-          aria-label={`Intro ends in ${remaining} seconds`}
+          aria-label="Intro ends in 5 seconds"
         >
           <span className="intro-clock-label mono">{clockLabel}</span>
-          <strong className="intro-clock-time mono" aria-hidden="true">
-            00:{String(remaining).padStart(2, "0")}
+          <strong ref={clockTimeRef} className="intro-clock-time mono" aria-hidden="true">
+            00:05
           </strong>
         </div>
       </div>
@@ -183,14 +277,15 @@ export default function IntroOverlay() {
       </div>
 
       <div
+        ref={progressBarRef}
         className="intro-progress"
         role="progressbar"
         aria-label="Intro sequence progress"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
+        aria-valuenow={0}
       >
-        <span style={{ width: `${(progress * 100).toFixed(2)}%` }} />
+        <span ref={progressFillRef} style={{ width: "0%" }} />
       </div>
     </div>
   );
