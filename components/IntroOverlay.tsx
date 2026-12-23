@@ -241,7 +241,6 @@ export default function IntroOverlay() {
       aria-hidden={isLeaving}
     >
       <div className="intro-shade" aria-hidden="true" />
-      <div className="intro-gridlines" aria-hidden="true" />
 
       <div className="intro-topline">
         <span className="intro-brand">

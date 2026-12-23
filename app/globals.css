@@ -213,27 +213,6 @@ ol[class] {
     );
 }
 
-.intro-gridlines {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.25;
-  background:
-    linear-gradient(
-      90deg,
-      transparent calc(clamp(1.25rem, 5vw, 4rem) - 1px),
-      rgba(201, 205, 212, 0.12) clamp(1.25rem, 5vw, 4rem),
-      transparent calc(clamp(1.25rem, 5vw, 4rem) + 1px)
-    ),
-    linear-gradient(
-      270deg,
-      transparent calc(clamp(1.25rem, 5vw, 4rem) - 1px),
-      rgba(201, 205, 212, 0.12) clamp(1.25rem, 5vw, 4rem),
-      transparent calc(clamp(1.25rem, 5vw, 4rem) + 1px)
-    );
-}
-
 .intro-topline,
 .intro-bottomline {
   position: absolute;
