@@ -1243,8 +1243,13 @@ body:has(.intro-screen:not(.is-leaving)) .site {
 }
 
 .hero-inner {
-  max-width: 720px;
-  padding-top: clamp(0.5rem, 3vh, 2rem);
+  max-width: 760px;
+  padding-top: clamp(0.4rem, 2.5vh, 1.8rem);
+}
+
+.hero-eyebrow {
+  margin-bottom: 1rem;
+  color: var(--silver);
 }
 
 .hero h1 {
@@ -1758,6 +1763,359 @@ body:has(.intro-screen:not(.is-leaving)) .site {
 .manifesto.is-static .chapter-rail,
 .manifesto.is-static .manifesto-scroll {
   display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Identity — Vision, Mission, Purpose, Core Values & Target Audience
+   -------------------------------------------------------------------------- */
+
+.identity {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(8, 9, 11, 0.62) 50%,
+    rgba(0, 0, 0, 0.74) 100%
+  );
+}
+
+.vmp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+.vmp-cell {
+  display: flex;
+}
+.vmp-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
+  background: rgba(8, 9, 11, 0.76);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+}
+.vmp-card .eyebrow {
+  margin-bottom: 0.2rem;
+}
+.vmp-statement {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(1.18rem, 1.8vw, 1.5rem);
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.purpose-card {
+  padding: clamp(1.6rem, 3.4vw, 2.75rem);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(8, 9, 11, 0.82)
+  );
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+}
+.purpose-lead {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.45rem, 2.6vw, 2.2rem);
+  line-height: 1.22;
+  letter-spacing: -0.028em;
+  color: var(--white);
+  max-width: 34ch;
+  margin-bottom: 1rem;
+}
+.purpose-body {
+  font-size: clamp(0.98rem, 1.15vw, 1.08rem);
+  line-height: 1.72;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.identity-block {
+  margin-top: clamp(4.5rem, 8.5vw, 7rem);
+}
+
+.values-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.9rem, 1.5vw, 1.25rem);
+}
+.values-cell {
+  display: flex;
+}
+.value-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: clamp(1.25rem, 2vw, 1.65rem);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgba(8, 9, 11, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: border-color 0.3s ease, transform 0.3s var(--ease);
+}
+.value-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-3px);
+}
+.value-num {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.value-card h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+  color: var(--white);
+}
+.value-card p {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.audience-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.9rem, 1.5vw, 1.25rem);
+}
+.audience-cell > .reveal {
+  height: 100%;
+  display: flex;
+}
+.audience-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: clamp(1.25rem, 2vw, 1.65rem);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgba(8, 9, 11, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: border-color 0.3s ease, transform 0.3s var(--ease);
+}
+.audience-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+.audience-idx {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.audience-card h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+  color: var(--white);
+}
+.audience-card p {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+/* --------------------------------------------------------------------------
+   Our Business Areas (inside Services)
+   -------------------------------------------------------------------------- */
+
+.areas-block {
+  margin-top: clamp(4.5rem, 8.5vw, 7rem);
+  padding-top: clamp(3.5rem, 6.5vw, 5.5rem);
+  border-top: 1px solid var(--line);
+}
+.areas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem clamp(1.25rem, 3vw, 2.5rem);
+}
+.area-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(8, 9, 11, 0.68);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.area-item:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.045);
+}
+.area-num {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.area-name {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(0.96rem, 1.3vw, 1.12rem);
+  letter-spacing: -0.015em;
+  color: var(--white);
+}
+
+/* --------------------------------------------------------------------------
+   Flagship Product — BOOKKEEPER Showcase
+   -------------------------------------------------------------------------- */
+
+.bookkeeper-wrap {
+  margin-bottom: clamp(4.5rem, 9vw, 7.5rem);
+}
+.bookkeeper-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: center;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: 30px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.065),
+    rgba(8, 9, 11, 0.86) 55%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
+}
+.bookkeeper-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.bookkeeper-copy .eyebrow {
+  margin-bottom: 0;
+}
+.bookkeeper-name {
+  font-size: clamp(0.85rem, 1.1vw, 0.95rem);
+  letter-spacing: 0.34em;
+  color: var(--white);
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.07);
+}
+.bookkeeper-title {
+  margin-bottom: 0.25rem;
+  font-size: clamp(1.95rem, 3.6vw, 3.2rem);
+}
+.bookkeeper-desc {
+  font-size: clamp(1.02rem, 1.2vw, 1.14rem);
+  line-height: 1.7;
+  color: var(--text);
+  max-width: 54ch;
+}
+.bookkeeper-objective {
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: var(--text-2);
+  max-width: 54ch;
+}
+.bookkeeper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.bookkeeper-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
+  border-radius: 50%;
+}
+.bk-ring {
+  position: absolute;
+  border-radius: 50%;
+}
+.bk-ring-outer {
+  inset: 4%;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  animation: spin 64s linear infinite;
+}
+.bk-ring-mid {
+  inset: 16%;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.05);
+}
+.bk-ring-inner {
+  inset: 28%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.bk-beam {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent
+  );
+}
+.bk-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 42px rgba(255, 255, 255, 0.26);
+  font-size: 1.15rem;
+  letter-spacing: 0.18em;
+  color: var(--white);
+}
+.bk-label {
+  position: absolute;
+  bottom: 0;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.capabilities-head {
+  padding-top: clamp(1rem, 2vw, 2rem);
+}
+
+.footer-slogan {
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--white);
 }
 
 /* --------------------------------------------------------------------------
@@ -3922,6 +4280,21 @@ body:has(.intro-screen:not(.is-leaving)) .site {
     min-height: 200px;
   }
 
+  .vmp-grid,
+  .bookkeeper-card,
+  .areas-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .values-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .audience-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bookkeeper-emblem {
+    max-width: 240px;
+  }
+
   .contact-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
@@ -4283,6 +4656,22 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .btn-icon {
     width: 44px;
     height: 44px;
+  }
+
+  .values-grid,
+  .audience-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bookkeeper-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .bookkeeper-actions .btn {
+    width: 100%;
+  }
+  .bookkeeper-emblem {
+    max-width: 200px;
   }
 
   .form-row {

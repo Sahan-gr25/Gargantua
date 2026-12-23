@@ -1313,10 +1313,12 @@ export default function BlackHoleScene() {
     const aboutEl = document.getElementById("about");
     const labEl = document.getElementById("lab");
     const servicesEl = document.getElementById("services");
-    const workEl = document.getElementById("work");
+    const workEl =
+      document.getElementById("products") ?? document.getElementById("work");
     const processEl = document.getElementById("process");
     const stackEl = document.getElementById("stack");
-    const testimonialsEl = document.getElementById("testimonials");
+    const testimonialsEl =
+      document.getElementById("testimonials") ?? document.getElementById("stack");
     const contactEl = document.getElementById("contact");
     const footerEl = document.querySelector<HTMLElement>("footer.footer");
     const labStage = labEl?.querySelector<HTMLElement>(".lab-stage") ?? null;

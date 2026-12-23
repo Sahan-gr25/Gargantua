@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Icon from "../Icons";
-import { pillars } from "@/lib/content";
+import { aboutSummary, pillars } from "@/lib/content";
 
 const N = pillars.length;
 
@@ -140,13 +140,8 @@ export default function About() {
 
           <div className="container manifesto-inner">
             <header className="manifesto-top">
-              <span className="eyebrow">01 — Who we are</span>
-              <p className="manifesto-note">
-                A full-stack product studio turning ambitious ideas into fast,
-                beautiful, reliable software. Named after the largest black hole
-                we know — because the right product doesn&apos;t chase attention,
-                it creates its own gravity.
-              </p>
+              <span className="eyebrow">01 — About Gargantua</span>
+              <p className="manifesto-note">{aboutSummary}</p>
             </header>
 
             <div className="chapters">

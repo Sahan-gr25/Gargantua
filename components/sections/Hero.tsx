@@ -1,4 +1,4 @@
-import { heroStats } from "@/lib/content";
+import { heroHighlights, site } from "@/lib/content";
 
 export default function Hero() {
   return (
@@ -10,40 +10,44 @@ export default function Hero() {
 
       <div className="container hero-container">
         <div className="hero-inner">
+          <span className="eyebrow hero-eyebrow" data-depth="0.3">
+            Financial Technology &amp; Software Innovation
+          </span>
+
           <h1 data-depth="0.45">
-            We build software
+            Engineering the
             <br />
-            with <span className="grad">gravitational&nbsp;pull.</span>
+            <span className="grad">Future of Finance.</span>
           </h1>
 
           <p className="hero-lead" data-depth="0.7">
-            From high-performance web platforms to immersive 3D experiences and
-            AI-driven products — we design and engineer digital systems that
-            pull people in, and keep them orbiting.
+            We develop intelligent accounting software, financial management
+            systems, and innovative FinTech solutions that empower businesses
+            and financial professionals to manage their finances with accuracy,
+            confidence, and efficiency.
           </p>
 
           <div className="hero-actions" data-depth="0.95">
             <a href="#services" className="btn btn-primary">
-              Explore our universe
+              Explore Our Solutions
               <span aria-hidden="true">↓</span>
             </a>
-            <a href="#lab" className="btn btn-ghost">
-              Try the singularity lab
+            <a href="#products" className="btn btn-ghost">
+              Discover BOOKKEEPER
             </a>
           </div>
 
           <p className="hero-note">
-            No commitment needed <span aria-hidden="true">·</span> Reply within
-            one business day
+            {site.positioning} <span aria-hidden="true">·</span> {site.industry}
           </p>
         </div>
 
         <div className="hero-foot" data-depth="0.3">
-          <div className="hero-stats" aria-label="Company highlights">
-            {heroStats.map((stat) => (
-              <div className="hero-stat" key={stat.label}>
-                <span className="stat-value">{stat.value}</span>
-                <span className="stat-label">{stat.label}</span>
+          <div className="hero-stats" aria-label="Company focus highlights">
+            {heroHighlights.map((item) => (
+              <div className="hero-stat" key={item.label}>
+                <span className="stat-value">{item.value}</span>
+                <span className="stat-label">{item.label}</span>
               </div>
             ))}
           </div>

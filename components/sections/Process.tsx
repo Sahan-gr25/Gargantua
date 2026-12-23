@@ -35,13 +35,14 @@ export default function Process() {
       <div className="section-glow glow-a" aria-hidden="true" />
       <div className="container process-layout">
         <div className="process-intro">
-          <span className="eyebrow">05 — How we work</span>
+          <span className="eyebrow">05 — Engineering Process</span>
           <h2 className="section-title">
-            From first signal to <span className="grad">liftoff</span>
+            Disciplined financial{" "}
+            <span className="grad">software delivery</span>
           </h2>
           <p className="section-lead">
-            A clear, collaborative process with no black boxes — you see progress
-            every single week.
+            A structured engineering lifecycle built around financial accuracy,
+            system reliability, and continuous improvement.
           </p>
 
           <div className="process-meter" aria-hidden="true">

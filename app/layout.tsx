@@ -28,30 +28,28 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Gargantua Software Solutions — Software with gravitational pull",
+    default: "Gargantua Software Solutions | Engineering the Future of Finance",
     template: "%s | Gargantua Software Solutions",
   },
   description:
-    "Gargantua Software Solutions designs and engineers high-performance web platforms, mobile apps, AI products and immersive 3D experiences that pull people in — and keep them orbiting.",
+    "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
   keywords: [
+    "FinTech Software Development",
+    "Accounting Software",
+    "Financial Management Systems",
+    "Financial Automation",
+    "Cloud Accounting Solutions",
+    "ERP Financial Systems",
+    "BOOKKEEPER",
     "Gargantua Software Solutions",
-    "software company",
-    "web development",
-    "mobile apps",
-    "AI development",
-    "Three.js",
-    "WebGL",
-    "Next.js",
-    "cloud devops",
-    "Colombo Sri Lanka software",
   ],
   authors: [{ name: "Gargantua Software Solutions" }],
   openGraph: {
     type: "website",
     siteName: "Gargantua Software Solutions",
-    title: "Gargantua Software Solutions — Software with gravitational pull",
+    title: "Gargantua Software Solutions | Engineering the Future of Finance",
     description:
-      "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
+      "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
     url: "/",
     images: [
       {
@@ -64,9 +62,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Gargantua Software Solutions — Software with gravitational pull",
+    title: "Gargantua Software Solutions | Engineering the Future of Finance",
     description:
-      "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
+      "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
     images: ["/brand/gargantua-logo-full.png"],
   },
 };

@@ -82,13 +82,15 @@ export default function Contact() {
       <div className="container">
         <div className="contact-grid">
           <Reveal className="contact-info">
-            <span className="eyebrow">08 — Contact</span>
+            <span className="eyebrow">07 — Contact</span>
             <h2 className="section-title">
-              Ready to create your own <span className="grad">gravity?</span>
+              Let&apos;s Build the{" "}
+              <span className="grad">Future of Finance.</span>
             </h2>
             <p className="section-lead">
-              Tell us about your product, your timeline and your ambition. We
-              reply to every serious inquiry within one business day.
+              Connect with Gargantua Software Solutions to discuss accounting
+              software, financial management systems, financial automation, and
+              specialized FinTech solutions.
             </p>
 
             <ul className="contact-list">
@@ -222,7 +224,7 @@ export default function Contact() {
                       />
                     </div>
                     <div className="field">
-                      <label htmlFor="projectType">Project type</label>
+                      <label htmlFor="projectType">FinTech service / inquiry</label>
                       <select id="projectType" name="projectType" defaultValue={projectTypes[0]}>
                         {projectTypes.map((type) => (
                           <option key={type} value={type}>

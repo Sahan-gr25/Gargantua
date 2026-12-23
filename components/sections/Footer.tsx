@@ -12,9 +12,11 @@ export default function Footer() {
             <a href="#top" className="footer-logo-link" aria-label="Gargantua Software Solutions — back to top">
               <Logo id="footer-logo" variant="full" />
             </a>
+            <p className="footer-slogan mono">{site.slogan}</p>
             <p>
-              We design and engineer software with gravitational pull — web,
-              mobile, AI and immersive 3D experiences.
+              A specialized Financial Technology company focused on accounting
+              software, financial management systems, and innovative FinTech
+              solutions.
             </p>
             <div className="footer-socials">
               <a
@@ -98,7 +100,7 @@ export default function Footer() {
             </p>
           </div>
           <p className="footer-tag">
-            Built among the stars <span aria-hidden="true">✦</span>
+            {site.slogan} <span aria-hidden="true">✦</span>
           </p>
           <a href="#top" className="back-top">
             Back to top

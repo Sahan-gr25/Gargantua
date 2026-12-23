@@ -1,7 +1,9 @@
 export const site = {
   name: "Gargantua Software Solutions",
   shortName: "Gargantua",
-  tagline: "Software with gravitational pull.",
+  slogan: "Engineering the Future of Finance.",
+  industry: "Financial Technology (FinTech)",
+  positioning: "Specialized Financial Software & Technology Company",
   email: "hello@gargantua.dev",
   phone: "+94 77 123 4567",
   location: "Colombo, Sri Lanka — working worldwide",
@@ -10,34 +12,31 @@ export const site = {
 
 export const navLinks = [
   { href: "#about", label: "About" },
-  { href: "#lab", label: "Lab" },
   { href: "#services", label: "Services" },
-  { href: "#work", label: "Work" },
-  { href: "#process", label: "Process" },
+  { href: "#products", label: "Products" },
+  { href: "#lab", label: "Lab" },
   { href: "#contact", label: "Contact" },
 ];
 
-export const heroStats = [
-  { value: "120+", label: "Products shipped" },
-  { value: "45+", label: "Clients worldwide" },
-  { value: "99.9%", label: "Uptime at scale" },
+export const heroHighlights = [
+  { value: "FinTech", label: "Specialized focus" },
+  { value: "BOOKKEEPER", label: "Flagship product" },
+  { value: "Accounting & ERP", label: "Core financial systems" },
 ];
 
 export const marqueeItems = [
-  "Next.js",
-  "React",
-  "Three.js",
-  "TypeScript",
-  "Node.js",
-  "Python",
-  "React Native",
-  "Flutter",
-  "AWS",
-  "Docker",
-  "PostgreSQL",
-  "WebGL",
-  "GraphQL",
-  "Kubernetes",
+  "Accounting Software",
+  "BOOKKEEPER",
+  "Financial Management",
+  "Cloud Accounting",
+  "Financial Automation",
+  "ERP Solutions",
+  "General Ledger",
+  "Financial Reporting",
+  "Cash Flow Management",
+  "FinTech APIs",
+  "SME Financial Systems",
+  "Enterprise Finance",
 ];
 
 export type Pillar = {
@@ -47,35 +46,149 @@ export type Pillar = {
   description: string;
 };
 
+export const aboutSummary =
+  "Gargantua Software Solutions is a specialized Financial Technology company dedicated to developing innovative, reliable, and intelligent financial software solutions. Our primary focus is accounting software, financial management systems, business financial automation, and scalable financial technology products.";
+
 export const pillars: Pillar[] = [
   {
     number: "01",
     title: "Event Horizon",
-    subtitle: "Precision",
+    subtitle: "Precision & Accuracy",
     description:
-      "We sweat the details others skip — architecture, performance budgets, accessibility and security — before a single line ships.",
+      "We prioritize financial accuracy, dependable architecture, and secure software engineering — building accounting and financial systems businesses can trust.",
   },
   {
     number: "02",
     title: "Accretion Disk",
-    subtitle: "Momentum",
+    subtitle: "Financial Automation",
     description:
-      "Small senior squads, weekly demos and transparent roadmaps keep your product moving from idea to orbit, fast.",
+      "We replace complex, manual financial workflows with intelligent accounting software, cloud platforms, and scalable automation designed for everyday efficiency.",
   },
   {
     number: "03",
     title: "Gravitational Lens",
-    subtitle: "Perspective",
+    subtitle: "Financial Clarity",
     description:
-      "Strategy, design and engineering under one roof, so every decision is made with the whole product in view.",
+      "We empower businesses, accountants, accounting firms, and financial professionals through technology that simplifies financial operations and supports better decision-making.",
   },
 ];
 
-export const stats = [
-  { value: "120+", label: "Projects launched" },
-  { value: "45+", label: "Happy clients" },
-  { value: "12", label: "Countries served" },
-  { value: "8+", label: "Years in orbit" },
+export const visionMissionPurpose = {
+  vision: {
+    label: "Our Vision",
+    statement:
+      "To become a globally recognized FinTech company, empowering businesses and financial professionals through innovative, reliable, and intelligent financial technology solutions.",
+  },
+  mission: {
+    label: "Our Mission",
+    statement:
+      "To simplify and modernize financial management through powerful accounting software, intelligent financial systems, and innovative technology that help businesses manage their finances with accuracy, confidence, and efficiency.",
+  },
+  purpose: {
+    label: "Our Purpose",
+    lead: "To transform the way businesses and financial professionals manage, understand, and control their finances through technology.",
+    body: "We aim to replace complex, outdated financial processes with modern, reliable, and intelligent software solutions that make financial management simpler, smarter, and more accessible.",
+  },
+};
+
+export type CoreValue = {
+  number: string;
+  title: string;
+  description: string;
+};
+
+export const coreValues: CoreValue[] = [
+  {
+    number: "01",
+    title: "Innovation",
+    description:
+      "Continuously exploring better ways to solve financial and technological challenges.",
+  },
+  {
+    number: "02",
+    title: "Accuracy",
+    description:
+      "Prioritizing precision and dependable financial information.",
+  },
+  {
+    number: "03",
+    title: "Reliability",
+    description:
+      "Building technology designed for consistent and dependable operation.",
+  },
+  {
+    number: "04",
+    title: "Integrity",
+    description:
+      "Maintaining honesty, transparency, and responsibility in our work.",
+  },
+  {
+    number: "05",
+    title: "Simplicity",
+    description:
+      "Making complex financial processes easier to understand and manage.",
+  },
+  {
+    number: "06",
+    title: "Security",
+    description:
+      "Treating financial data protection and secure software development as priorities.",
+  },
+  {
+    number: "07",
+    title: "Continuous Improvement",
+    description:
+      "Continuously improving our technology, processes, and solutions.",
+  },
+  {
+    number: "08",
+    title: "Customer Success",
+    description:
+      "Developing solutions that support the needs and long-term success of our customers.",
+  },
+];
+
+export type TargetAudienceItem = {
+  title: string;
+  description: string;
+};
+
+export const targetAudiences: TargetAudienceItem[] = [
+  {
+    title: "Chartered Accountants",
+    description:
+      "Structured accounting tools and accurate financial reporting built around professional accounting standards.",
+  },
+  {
+    title: "Professional Accountants & Bookkeepers",
+    description:
+      "Streamlined ledger workflows, reconciliation support, and reduced manual bookkeeping overhead.",
+  },
+  {
+    title: "Accounting Firms",
+    description:
+      "Collaborative, cloud-ready financial systems designed for multi-client operational efficiency.",
+  },
+  {
+    title: "Small & Medium Enterprises (SMEs)",
+    description:
+      "Accessible, practical financial management software that brings clarity to daily cash flow and accounts.",
+  },
+  {
+    title: "Growing Businesses",
+    description:
+      "Scalable financial systems and automation that adapt smoothly as transaction volumes expand.",
+  },
+  {
+    title: "Corporate Organizations",
+    description:
+      "Integrated ERP and enterprise financial architectures connecting finance across departments.",
+  },
+  {
+    title: "Financial Professionals",
+    description:
+      "Clear analytical visibility and reliable financial data to support confident strategic decisions.",
+  },
 ];
 
 export type ServiceIcon =
@@ -96,88 +209,150 @@ export type Service = {
 export const services: Service[] = [
   {
     icon: "web",
-    title: "Web Development",
+    title: "Accounting Software Development",
     description:
-      "Lightning-fast, scalable web platforms and SaaS products built with Next.js, React and TypeScript.",
-    tags: ["Next.js", "React", "Node.js"],
-  },
-  {
-    icon: "mobile",
-    title: "Mobile Applications",
-    description:
-      "Native-quality iOS and Android apps from a single codebase, engineered for buttery-smooth performance.",
-    tags: ["React Native", "Flutter", "Swift"],
-  },
-  {
-    icon: "ai",
-    title: "AI & Machine Learning",
-    description:
-      "LLM-powered assistants, computer vision, recommendation engines and pipelines that turn data into decisions.",
-    tags: ["Python", "PyTorch", "LLMs"],
-  },
-  {
-    icon: "cloud",
-    title: "Cloud & DevOps",
-    description:
-      "Resilient cloud architecture, CI/CD pipelines and observability that keep your product online at any scale.",
-    tags: ["AWS", "Docker", "Kubernetes"],
+      "Modern accounting and bookkeeping software designed to simplify financial operations and improve financial accuracy.",
+    tags: ["Bookkeeping", "General Ledger", "Financial Accuracy"],
   },
   {
     icon: "design",
-    title: "UI/UX & 3D Experiences",
+    title: "Financial Management Systems",
     description:
-      "Interfaces people love and immersive WebGL worlds that make your brand impossible to forget.",
-    tags: ["Figma", "Three.js", "WebGL"],
+      "Intelligent financial systems that help businesses manage and understand their financial activities.",
+    tags: ["Cash Flow", "Receivables & Payables", "Control"],
+  },
+  {
+    icon: "cloud",
+    title: "Cloud-Based Accounting Solutions",
+    description:
+      "Scalable cloud-based financial platforms designed to support accessibility, collaboration, and efficient accounting.",
+    tags: ["Cloud Platforms", "Collaboration", "Accessibility"],
+  },
+  {
+    icon: "ai",
+    title: "Business Financial Automation",
+    description:
+      "Technology solutions designed to streamline repetitive financial processes and reduce manual operational workloads.",
+    tags: ["Workflow Automation", "Reconciliation", "Efficiency"],
   },
   {
     icon: "custom",
-    title: "Custom Software & Consulting",
+    title: "ERP & Financial Management Solutions",
     description:
-      "Bespoke internal tools, integrations and technical audits tailored to how your business actually works.",
-    tags: ["APIs", "Automation", "Audits"],
+      "Integrated enterprise solutions connecting financial operations with broader business management processes.",
+    tags: ["ERP Systems", "Operations", "Enterprise Finance"],
+  },
+  {
+    icon: "ai",
+    title: "Financial Reporting & Analytics",
+    description:
+      "Financial reporting and analytical solutions that support informed business decisions.",
+    tags: ["Financial Statements", "Analytics", "Decision Support"],
+  },
+  {
+    icon: "web",
+    title: "Custom FinTech Software Development",
+    description:
+      "Specialized financial technology solutions designed around business and financial industry requirements.",
+    tags: ["FinTech", "Tailored Systems", "Scalability"],
+  },
+  {
+    icon: "custom",
+    title: "Software Integration & API Development",
+    description:
+      "Reliable integrations connecting financial software, business platforms, and external systems.",
+    tags: ["APIs", "System Integration", "Data Sync"],
+  },
+  {
+    icon: "cloud",
+    title: "Database & Financial System Architecture",
+    description:
+      "Scalable and reliable technical architecture for financial applications and data systems.",
+    tags: ["Data Integrity", "Architecture", "Security"],
+  },
+  {
+    icon: "mobile",
+    title: "Software Maintenance & Technical Support",
+    description:
+      "Ongoing technical support, maintenance, optimization, and continuous software improvement.",
+    tags: ["Support", "Optimization", "Continuous Improvement"],
   },
 ];
 
-export type Project = {
+export const businessAreas: string[] = [
+  "Accounting & Bookkeeping Systems",
+  "Financial Management Software",
+  "General Ledger & Financial Reporting",
+  "Cash Flow & Banking Management",
+  "Accounts Receivable & Payable",
+  "Business Management & ERP Systems",
+  "Financial Automation",
+  "Cloud-Based Financial Platforms",
+  "SME Financial Technology Solutions",
+  "Enterprise Financial Systems",
+];
+
+export const flagshipProduct = {
+  eyebrow: "Our Flagship Product",
+  name: "BOOKKEEPER",
+  headlineTop: "Modernizing Accounting.",
+  headlineAccent: "Empowering Financial Professionals.",
+  description:
+    "BOOKKEEPER is our flagship financial technology product, designed to modernize accounting and financial management for businesses and accounting professionals.",
+  objective:
+    "Our long-term objective is to develop a comprehensive financial technology ecosystem through innovative, scalable, and reliable software products.",
+  focusTags: [
+    "Accounting Software",
+    "Financial Management",
+    "Cloud-Ready Architecture",
+    "Built for Financial Professionals",
+  ],
+};
+
+export type CapabilityShowcase = {
   variant: "nova" | "orbit" | "pulsar";
   index: string;
+  category: string;
   title: string;
   description: string;
   tags: string[];
-  metric: string;
-  metricLabel: string;
+  badgeTitle: string;
+  badgeSub: string;
 };
 
-export const projects: Project[] = [
+export const capabilityShowcases: CapabilityShowcase[] = [
   {
     variant: "nova",
     index: "01",
-    title: "Nebula Analytics",
+    category: "FinTech Capability",
+    title: "Intelligent Accounting",
     description:
-      "A real-time SaaS analytics platform processing two billion events a day with sub-second dashboards.",
-    tags: ["Next.js", "ClickHouse", "WebGL"],
-    metric: "3.2×",
-    metricLabel: "faster insights",
+      "Structured accounting software, general ledger engines, and bookkeeping workflows built to bring accuracy, clarity, and dependability to daily financial operations.",
+    tags: ["Accounting Software", "General Ledger", "Bookkeeping"],
+    badgeTitle: "Core Focus",
+    badgeSub: "Precision accounting",
   },
   {
     variant: "orbit",
     index: "02",
-    title: "Orbit Commerce",
+    category: "FinTech Capability",
+    title: "Connected Financial Systems",
     description:
-      "A headless commerce storefront serving fourteen markets with 99.99% uptime through peak season.",
-    tags: ["React", "Node.js", "AWS"],
-    metric: "+42%",
-    metricLabel: "conversion lift",
+      "Cloud-based financial platforms, ERP integrations, and reliable APIs uniting cash flow, banking management, receivables, payables, and business operations.",
+    tags: ["Cloud Platforms", "ERP Systems", "FinTech APIs"],
+    badgeTitle: "Ecosystem",
+    badgeSub: "Connected operations",
   },
   {
     variant: "pulsar",
     index: "03",
-    title: "Pulsar AI",
+    category: "FinTech Capability",
+    title: "Financial Automation & Analytics",
     description:
-      "An AI support copilot that understands product docs and resolves tickets autonomously around the clock.",
-    tags: ["Python", "LLMs", "RAG"],
-    metric: "68%",
-    metricLabel: "tickets auto-resolved",
+      "Automated financial workflows and clear reporting systems engineered to reduce manual workloads and empower confident financial decision-making.",
+    tags: ["Financial Automation", "Reporting", "Analytics"],
+    badgeTitle: "Intelligence",
+    badgeSub: "Automated clarity",
   },
 ];
 
@@ -190,27 +365,33 @@ export type ProcessStep = {
 export const processSteps: ProcessStep[] = [
   {
     number: "01",
-    title: "Discovery & Strategy",
+    title: "Financial Requirements Analysis",
     description:
-      "We map your goals, users and constraints into a clear, prioritised technical roadmap.",
+      "We study accounting workflows, financial controls, and operational constraints to define clear, accurate system requirements.",
   },
   {
     number: "02",
-    title: "Design & Prototype",
+    title: "Solution Architecture",
     description:
-      "Wireframes, design systems and clickable prototypes validated with real users.",
+      "We design scalable database models, secure system boundaries, and reliable financial architectures tailored for long-term stability.",
   },
   {
     number: "03",
-    title: "Build & Iterate",
+    title: "Software Development",
     description:
-      "Senior engineers ship in two-week orbits with live demos and transparent progress.",
+      "Our engineering team builds clean, maintainable accounting and financial technology software with a focus on usability and performance.",
   },
   {
     number: "04",
-    title: "Launch & Scale",
+    title: "Testing & Financial Validation",
     description:
-      "We deploy, monitor and continuously improve — staying with you long after liftoff.",
+      "Every calculation, ledger workflow, and integration undergoes rigorous technical testing and financial accuracy validation.",
+  },
+  {
+    number: "05",
+    title: "Deployment & Continuous Improvement",
+    description:
+      "We support smooth deployment, ongoing technical maintenance, optimization, and continuous product evolution.",
   },
 ];
 
@@ -249,37 +430,21 @@ export type Testimonial = {
   initials: string;
 };
 
-export const testimonials: Testimonial[] = [
-  {
-    quote:
-      "Gargantua rebuilt our platform in twelve weeks. It is faster, cleaner, and our conversion rate jumped 42%. They operate like a founding team.",
-    name: "Anushka Perera",
-    role: "COO, Orbit Commerce",
-    initials: "AP",
-  },
-  {
-    quote:
-      "The only studio we have worked with that talks in outcomes, not hours. Their 3D product configurator became our best sales tool.",
-    name: "Daniel Reyes",
-    role: "Head of Product, Nebula Analytics",
-    initials: "DR",
-  },
-  {
-    quote:
-      "From the first workshop to launch day everything felt effortless. Thoughtful engineers, honest timelines, zero drama. 10/10 — would orbit again.",
-    name: "Sarah Chen",
-    role: "Founder, Pulsar AI",
-    initials: "SC",
-  },
-];
+/* Kept empty until verified client testimonials are supplied; Testimonials component remains reusable. */
+export const testimonials: Testimonial[] = [];
 
 export const projectTypes = [
-  "Web application",
-  "Mobile app",
-  "AI / Machine learning",
-  "Cloud & DevOps",
-  "3D / WebGL experience",
-  "Something else",
+  "BOOKKEEPER Inquiry",
+  "Accounting Software Development",
+  "Financial Management Systems",
+  "Cloud-Based Accounting Solutions",
+  "Business Financial Automation",
+  "ERP & Financial Management Solutions",
+  "Financial Reporting & Analytics",
+  "Custom FinTech Software Development",
+  "Software Integration & API Development",
+  "Database & Financial System Architecture",
+  "Software Maintenance & Technical Support",
 ];
 
 export const budgets = [

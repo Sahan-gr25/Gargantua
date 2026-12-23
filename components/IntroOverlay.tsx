@@ -260,7 +260,7 @@ export default function IntroOverlay() {
           <i aria-hidden="true" />{" "}
           {isHandoff
             ? "PREPARING YOUR EXPERIENCE"
-            : "SOFTWARE WITH GRAVITATIONAL PULL"}
+            : "ENGINEERING THE FUTURE OF FINANCE"}
         </span>
         {isHandoff ? (
           <p className="intro-handoff-copy">

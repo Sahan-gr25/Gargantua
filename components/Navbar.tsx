@@ -120,7 +120,7 @@ export default function Navbar() {
 
         <div className="nav-actions">
           <a href="#contact" className="btn btn-primary btn-sm nav-cta" onClick={close}>
-            Start a project
+            Contact us
           </a>
           <button
             ref={toggleRef}
@@ -167,7 +167,7 @@ export default function Navbar() {
             style={{ "--i": navLinks.length } as CSSProperties}
             onClick={close}
           >
-            Start a project
+            Contact us
           </a>
           <div className="nav-mobile-meta">
             <a href={`mailto:${site.email}`}>{site.email}</a>

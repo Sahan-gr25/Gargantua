@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Icon from "../Icons";
 import Reveal from "../Reveal";
-import { services, stats } from "@/lib/content";
+import { businessAreas, services } from "@/lib/content";
 
 export default function Services() {
   const [open, setOpen] = useState<number>(0);
@@ -12,28 +12,18 @@ export default function Services() {
     <section id="services" className="section services">
       <div className="section-glow glow-a" aria-hidden="true" />
       <div className="container">
-        <Reveal>
-          <div className="stats-band" role="list" aria-label="Company numbers">
-            {stats.map((stat) => (
-              <div className="stats-item" role="listitem" key={stat.label}>
-                <span className="stats-value grad">{stat.value}</span>
-                <span className="stats-label">{stat.label}</span>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-
         <div className="services-layout">
           <div className="services-intro">
             <Reveal>
-              <span className="eyebrow">03 — Capabilities</span>
+              <span className="eyebrow">03 — Official Services</span>
               <h2 className="section-title">
-                Capabilities engineered for{" "}
-                <span className="grad">escape velocity</span>
+                Specialized FinTech{" "}
+                <span className="grad">software solutions</span>
               </h2>
               <p className="section-lead">
-                One senior team, every layer of your product. Strategy, design,
-                engineering and scale — without the hand-offs.
+                From modern accounting software and cloud platforms to financial
+                automation and ERP architecture — engineered for accuracy,
+                reliability, and long-term scale.
               </p>
             </Reveal>
 
@@ -46,7 +36,7 @@ export default function Services() {
 
             <Reveal>
               <a href="#contact" className="text-link">
-                Start a project
+                Discuss your financial system
                 <Icon name="arrowUpRight" size={18} />
               </a>
             </Reveal>
@@ -55,9 +45,13 @@ export default function Services() {
           <ul className="service-list">
             {services.map((service, index) => {
               const isOpen = open === index;
+              const num = String(index + 1).padStart(2, "0");
               return (
-                <li key={service.title} className={`service-row ${isOpen ? "is-open" : ""}`}>
-                  <Reveal delay={Math.min(index, 3) * 60}>
+                <li
+                  key={service.title}
+                  className={`service-row ${isOpen ? "is-open" : ""}`}
+                >
+                  <Reveal delay={Math.min(index, 3) * 45}>
                     <h3 className="service-heading">
                       <button
                         type="button"
@@ -68,7 +62,7 @@ export default function Services() {
                         onClick={() => setOpen(isOpen ? -1 : index)}
                       >
                         <span className="service-num mono" aria-hidden="true">
-                          0{index + 1}
+                          {num}
                         </span>
                         <span className="service-name">{service.title}</span>
                         <span className="service-icon" aria-hidden="true">
@@ -88,7 +82,7 @@ export default function Services() {
                         <p>{service.description}</p>
                         <ul
                           className="chip-row"
-                          aria-label={`${service.title} technologies`}
+                          aria-label={`${service.title} focus areas`}
                         >
                           {service.tags.map((tag) => (
                             <li className="chip" key={tag}>
@@ -102,6 +96,28 @@ export default function Services() {
                 </li>
               );
             })}
+          </ul>
+        </div>
+
+        {/* Our Business Areas */}
+        <div className="areas-block">
+          <Reveal className="section-head">
+            <span className="eyebrow">Our Business Areas</span>
+            <h2 className="section-title">
+              Core Financial Technology{" "}
+              <span className="grad">Domains</span>
+            </h2>
+          </Reveal>
+
+          <ul className="areas-grid">
+            {businessAreas.map((area, i) => (
+              <li key={area} className="area-item">
+                <span className="area-num mono" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="area-name">{area}</span>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
