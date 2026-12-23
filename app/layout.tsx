@@ -63,9 +63,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050506",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -75,9 +76,9 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         {children}
-        {/* Without JS the scroll-reveal would leave content invisible */}
+        {/* Without JS the intro overlay and scroll-reveal would leave content invisible */}
         <noscript>
-          <style>{`.reveal{opacity:1!important;transform:none!important}.manifesto{height:auto!important}.manifesto-pin{position:static!important;height:auto!important}.manifesto-stage{position:relative!important;inset:auto!important;height:auto!important}.manifesto .chapters{display:flex!important;flex-direction:column!important;gap:2.5rem}.manifesto .chapter{grid-area:auto!important;opacity:1!important;transform:none!important;pointer-events:auto!important}.manifesto .chapter-bar,.manifesto .chapter-rail,.manifesto .manifesto-scroll{display:none!important}`}</style>
+          <style>{`.intro-screen{display:none!important}.reveal{opacity:1!important;transform:none!important}.manifesto{height:auto!important}.manifesto-pin{position:static!important;height:auto!important}.manifesto-stage{position:relative!important;inset:auto!important;height:auto!important}.manifesto .chapters{display:flex!important;flex-direction:column!important;gap:2.5rem}.manifesto .chapter{grid-area:auto!important;opacity:1!important;transform:none!important;pointer-events:auto!important}.manifesto .chapter-bar,.manifesto .chapter-rail,.manifesto .manifesto-scroll{display:none!important}`}</style>
         </noscript>
       </body>
     </html>

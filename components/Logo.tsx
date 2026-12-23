@@ -17,9 +17,9 @@ export default function Logo({ id = "logo", className = "" }: LogoProps) {
             y2="42"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0" stopColor="#ffe9c2" />
-            <stop offset="0.45" stopColor="#ffb347" />
-            <stop offset="1" stopColor="#ff6a10" />
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="0.48" stopColor="#c9cdd4" />
+            <stop offset="1" stopColor="#777c85" />
           </linearGradient>
         </defs>
         <ellipse
@@ -33,7 +33,7 @@ export default function Logo({ id = "logo", className = "" }: LogoProps) {
           strokeWidth="3.2"
           strokeLinecap="round"
         />
-        <circle cx="24" cy="24" r="9.8" fill="#04040b" />
+        <circle cx="24" cy="24" r="9.8" fill="#000000" />
         <circle
           cx="24"
           cy="24"
@@ -42,7 +42,7 @@ export default function Logo({ id = "logo", className = "" }: LogoProps) {
           stroke={`url(#${gradientId})`}
           strokeWidth="2.6"
         />
-        <circle cx="39.5" cy="8.5" r="1.5" fill="#ffe9c2" />
+        <circle cx="39.5" cy="8.5" r="1.5" fill="#ffffff" />
       </svg>
       <span className="logo-text">
         <span className="logo-name">Gargantua</span>
