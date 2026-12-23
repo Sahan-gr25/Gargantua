@@ -3,12 +3,13 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Global motion layer:
- *  - [data-parallax="0.25"] → scroll parallax (fraction of viewport height;
- *    negative values move the opposite way, larger = closer to the viewer)
- *  - [data-depth="1"]       → pointer parallax (multiples of ~22px, desktop only)
- *  - soft amber cursor glow that follows the pointer on fine-pointer devices
- * Respects prefers-reduced-motion and only animates elements near the viewport.
+ * On-demand global motion layer:
+ *  - [data-parallax="0.25"] -> scroll parallax
+ *  - [data-depth="1"]       -> pointer parallax (fine-pointer desktop only)
+ *  - subtle silver cursor glow on fine-pointer desktop
+ *
+ * Runs strictly on demand (scroll / pointer events) and stops its rAF loop
+ * immediately once motion settles -> 0% idle CPU/GPU cost on mobile & desktop.
  */
 
 type Item = {
@@ -27,52 +28,59 @@ export default function ScrollFX() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (reduced) return;
 
     const glow = glowRef.current;
     const items: Item[] = Array.from(
       document.querySelectorAll<HTMLElement>("[data-parallax], [data-depth]")
-    ).map((el) => ({
-      el,
-      parallax: parseFloat(el.dataset.parallax ?? "0") || 0,
-      depth: parseFloat(el.dataset.depth ?? "0") || 0,
-      curX: 0,
-      curY: 0,
-      visible: true,
-      last: "",
-    }));
+    )
+      .map((el) => ({
+        el,
+        parallax: parseFloat(el.dataset.parallax ?? "0") || 0,
+        depth: fine ? parseFloat(el.dataset.depth ?? "0") || 0 : 0,
+        curX: 0,
+        curY: 0,
+        visible: true,
+        last: "",
+      }))
+      .filter((it) => it.parallax !== 0 || it.depth !== 0);
 
-    if (reduced || items.length === 0) {
-      items.forEach((it) => {
-        it.parallax = 0;
-        it.depth = 0;
-      });
-    }
+    if (items.length === 0 && !fine) return;
 
     let raf = 0;
     let px = 0;
     let py = 0;
     let glowX = -1000;
     let glowY = -1000;
+    let glowCurX = -1000;
+    let glowCurY = -1000;
     let glowOn = false;
     let glowDirty = false;
 
-    const onPointer = (e: PointerEvent) => {
-      px = (e.clientX / window.innerWidth) * 2 - 1;
-      py = (e.clientY / window.innerHeight) * 2 - 1;
-      if (glow && fine && !reduced) {
-        glowX = e.clientX;
-        glowY = e.clientY;
-        glowDirty = true;
-        if (!glowOn) {
-          glowOn = true;
-          glow.classList.add("is-on");
-        }
+    const wake = () => {
+      if (!raf && !document.hidden) {
+        raf = requestAnimationFrame(frame);
       }
     };
 
-    window.addEventListener("pointermove", onPointer, { passive: true });
+    const onPointer = (e: PointerEvent) => {
+      if (!fine) return;
+      px = (e.clientX / window.innerWidth) * 2 - 1;
+      py = (e.clientY / window.innerHeight) * 2 - 1;
+      if (glow) {
+        glowX = e.clientX;
+        glowY = e.clientY;
+        if (!glowOn) {
+          glowCurX = glowX;
+          glowCurY = glowY;
+          glowOn = true;
+          glow.classList.add("is-on");
+        }
+        glowDirty = true;
+      }
+      wake();
+    };
 
-    // Only animate elements that are near the viewport
     const io =
       typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(
@@ -81,20 +89,23 @@ export default function ScrollFX() {
                 const item = items.find((it) => it.el === entry.target);
                 if (item) item.visible = entry.isIntersecting;
               });
+              wake();
             },
-            { rootMargin: "25% 0px 25% 0px" }
+            { rootMargin: "20% 0px 20% 0px" }
           )
         : null;
     if (io) items.forEach((it) => io.observe(it.el));
 
+    const targets: { x: number; y: number }[] = items.map(() => ({ x: 0, y: 0 }));
+
     const frame = () => {
-      raf = requestAnimationFrame(frame);
+      raf = 0;
       if (document.hidden) return;
 
       const vh = window.innerHeight;
+      let stillMoving = false;
 
-      /* ---- pass 1: reads (no style writes yet, avoids layout thrash) ---- */
-      const targets: { x: number; y: number }[] = new Array(items.length);
+      // Pass 1: reads (only visible elements)
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         let tx = 0;
@@ -102,32 +113,36 @@ export default function ScrollFX() {
         if (it.visible) {
           if (it.parallax !== 0) {
             const rect = it.el.getBoundingClientRect();
-            // rect includes our own translate — strip it to get layout position
             const centre = rect.top - it.curY + rect.height / 2;
-            const progress = (centre - vh / 2) / vh; // ~ -1 … 1
-            ty += -progress * it.parallax * 110;
+            const progress = (centre - vh / 2) / vh;
+            ty += -progress * it.parallax * 100;
           }
-          if (it.depth !== 0 && fine) {
-            tx += px * it.depth * 22;
-            ty += py * it.depth * 22;
+          if (it.depth !== 0) {
+            tx += px * it.depth * 20;
+            ty += py * it.depth * 20;
           }
         }
-        targets[i] = { x: tx, y: ty };
+        targets[i].x = tx;
+        targets[i].y = ty;
       }
 
-      /* ---- pass 2: damped writes ---- */
+      // Pass 2: damped writes
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         const t = targets[i];
-        it.curX += (t.x - it.curX) * 0.11;
-        it.curY += (t.y - it.curY) * 0.11;
-        if (Math.abs(t.x - it.curX) < 0.03) it.curX = t.x;
-        if (Math.abs(t.y - it.curY) < 0.03) it.curY = t.y;
+        it.curX += (t.x - it.curX) * 0.14;
+        it.curY += (t.y - it.curY) * 0.14;
+
+        if (Math.abs(t.x - it.curX) < 0.08) it.curX = t.x;
+        else stillMoving = true;
+
+        if (Math.abs(t.y - it.curY) < 0.08) it.curY = t.y;
+        else stillMoving = true;
 
         const val =
           it.curX === 0 && it.curY === 0
             ? ""
-            : `${it.curX.toFixed(2)}px ${it.curY.toFixed(2)}px`;
+            : `${it.curX.toFixed(1)}px ${it.curY.toFixed(1)}px`;
         if (val !== it.last) {
           it.last = val;
           it.el.style.translate = val;
@@ -135,23 +150,31 @@ export default function ScrollFX() {
       }
 
       if (glow && glowDirty) {
-        const cur = glow.dataset;
-        const cx = cur.x !== undefined ? parseFloat(cur.x) : glowX;
-        const cy = cur.y !== undefined ? parseFloat(cur.y) : glowY;
-        const nx = cx + (glowX - cx) * 0.12;
-        const ny = cy + (glowY - cy) * 0.12;
-        cur.x = String(nx);
-        cur.y = String(ny);
-        glow.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
-        if (Math.abs(nx - glowX) < 0.5 && Math.abs(ny - glowY) < 0.5) glowDirty = false;
+        glowCurX += (glowX - glowCurX) * 0.14;
+        glowCurY += (glowY - glowCurY) * 0.14;
+        glow.style.transform = `translate3d(${glowCurX.toFixed(1)}px, ${glowCurY.toFixed(1)}px, 0)`;
+        if (Math.abs(glowCurX - glowX) < 0.6 && Math.abs(glowCurY - glowY) < 0.6) {
+          glowDirty = false;
+        } else {
+          stillMoving = true;
+        }
+      }
+
+      if (stillMoving) {
+        raf = requestAnimationFrame(frame);
       }
     };
 
-    raf = requestAnimationFrame(frame);
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", wake, { passive: true });
+    if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
+    wake();
 
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onPointer);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", wake);
+      if (fine) window.removeEventListener("pointermove", onPointer);
       io?.disconnect();
     };
   }, []);

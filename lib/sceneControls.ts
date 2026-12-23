@@ -1,9 +1,11 @@
 /**
  * Shared live state between the Singularity Lab UI, the cinematic intro
- * choreography, and the persistent Three.js scene.
+ * choreography, the adaptive graphics quality engine, and the Three.js scenes.
  * Kept as a plain mutable module singleton so dragging a slider or stepping
  * the authoritative intro timeline never triggers unnecessary React re-renders.
  */
+
+import type { QualityMode, QualityTier } from "./graphicsQuality";
 
 export const INTRO_DURATION = 5.0; // 5-second countdown
 export const INTRO_HANDOFF_TIME = 4.05; // transition caption to "A new universe is coming online."
@@ -14,6 +16,8 @@ export type IntroFrameListener = (state: {
   ready: boolean;
   done: boolean;
 }) => void;
+
+export type QualityChangeListener = (tier: QualityTier) => void;
 
 export type SceneControlState = {
   /** Accretion ring spin multiplier (0.2 – 2.4) */
@@ -27,6 +31,12 @@ export type SceneControlState = {
   pitch: number;
   /** Slow automatic yaw drift */
   autoOrbit: boolean;
+  /** User-selected graphics quality mode ("auto" adapts dynamically) */
+  qualityMode: QualityMode;
+  /** Current active quality tier selected by the Adaptive Graphics Engine */
+  activeQualityTier: QualityTier;
+  /** Listeners notified when the active quality tier changes */
+  qualityListeners: Set<QualityChangeListener>;
   /** True while the 5-second monochrome singularity intro is active */
   introActive: boolean;
   /** Authoritative intro elapsed seconds (0 -> INTRO_DURATION), driven by BlackHoleScene rAF */
@@ -56,6 +66,9 @@ export const sceneControls: SceneControlState = {
   yaw: 0,
   pitch: 0,
   autoOrbit: true,
+  qualityMode: "auto",
+  activeQualityTier: "high",
+  qualityListeners: new Set(),
   introActive: true,
   introElapsed: 0,
   introProgress: 0,
@@ -64,6 +77,12 @@ export const sceneControls: SceneControlState = {
   webglFailed: false,
   onIntroFrame: null,
 };
+
+export function setActiveQualityTier(tier: QualityTier) {
+  if (sceneControls.activeQualityTier === tier) return;
+  sceneControls.activeQualityTier = tier;
+  sceneControls.qualityListeners.forEach((fn) => fn(tier));
+}
 
 export type LabPreset = {
   id: string;

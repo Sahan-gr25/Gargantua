@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { TIER_PROFILES } from "@/lib/graphicsQuality";
+import { sceneControls } from "@/lib/sceneControls";
 
 export type ProjectCosmicVariant = "nova" | "orbit" | "pulsar";
 
@@ -985,7 +987,7 @@ class ProjectRendererPool {
       const glCanvas = document.createElement("canvas");
       const r = new THREE.WebGLRenderer({
         canvas: glCanvas,
-        antialias: !window.matchMedia("(max-width: 980px)").matches,
+        antialias: true,
         alpha: false,
         powerPreference: "high-performance",
       });
@@ -1079,7 +1081,8 @@ class ProjectRendererPool {
     this.lastNow = now;
     this.simTime += this.reducedMotion ? 0 : dt;
 
-    const dprCap = window.innerWidth < 980 ? 1.25 : 1.5;
+    const profile = TIER_PROFILES[sceneControls.activeQualityTier] ?? TIER_PROFILES.high;
+    const dprCap = Math.min(profile.maxDpr, 2.0);
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
 
     for (const entry of this.entries) {
@@ -1137,8 +1140,7 @@ export default function ProjectCosmicCanvas({
 
     const navHW = navigator as Navigator & { deviceMemory?: number };
     const compact =
-      window.innerWidth < 980 ||
-      (navHW.hardwareConcurrency !== undefined && navHW.hardwareConcurrency <= 4) ||
+      (navHW.hardwareConcurrency !== undefined && navHW.hardwareConcurrency <= 4) &&
       (navHW.deviceMemory !== undefined && navHW.deviceMemory <= 4);
 
     const pool = getPool();

@@ -806,9 +806,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   position: relative;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: var(--surface-card);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: rgba(8, 9, 11, 0.88);
   box-shadow: var(--shadow-card);
 }
 
@@ -1795,9 +1793,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: clamp(1.5rem, 3vw, 2.4rem);
   border-radius: var(--radius);
   border: 1px solid var(--line-2);
-  background: rgba(8, 9, 11, 0.76);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: rgba(8, 9, 11, 0.86);
   box-shadow: var(--shadow-card);
 }
 .vmp-card .eyebrow {
@@ -1818,11 +1814,9 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   border: 1px solid var(--line-2);
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.055),
-    rgba(8, 9, 11, 0.82)
+    rgba(24, 26, 30, 0.9),
+    rgba(8, 9, 11, 0.92)
   );
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   box-shadow: var(--shadow-card);
 }
 .purpose-lead {
@@ -1862,9 +1856,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: clamp(1.25rem, 2vw, 1.65rem);
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: rgba(8, 9, 11, 0.72);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(8, 9, 11, 0.86);
   transition: border-color 0.3s ease, transform 0.3s var(--ease);
 }
 .value-card:hover {
@@ -1906,9 +1898,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: clamp(1.25rem, 2vw, 1.65rem);
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: rgba(8, 9, 11, 0.72);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(8, 9, 11, 0.86);
   transition: border-color 0.3s ease, transform 0.3s var(--ease);
 }
 .audience-card:hover {
@@ -1954,9 +1944,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: 1rem 1.2rem;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(8, 9, 11, 0.68);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(8, 9, 11, 0.84);
   transition: border-color 0.3s ease, background 0.3s ease;
 }
 .area-item:hover {
@@ -2354,6 +2342,53 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   outline: 2px solid var(--white);
   outline-offset: 4px;
   border-radius: 8px;
+}
+
+.lab-quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+.lab-quality-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lab-quality-pills {
+  display: inline-flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.lab-quality-pill {
+  min-height: 36px;
+  padding: 0 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease;
+}
+.lab-quality-pill:hover {
+  border-color: var(--line-2);
+  color: var(--white);
+}
+.lab-quality-pill.is-active {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--white);
 }
 
 .lab-console-foot {
@@ -3400,9 +3435,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: clamp(1.4rem, 2.2vw, 2rem);
   border-radius: 22px;
   border: 1px solid var(--line);
-  background: rgba(8, 9, 11, 0.72);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(8, 9, 11, 0.86);
   overflow: hidden;
   transition:
     border-color 0.35s ease,
@@ -3454,9 +3487,7 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   padding: clamp(1.5rem, 4vw, 3.5rem);
   border-radius: var(--radius);
   border: 1px solid var(--line-2);
-  background: rgba(8, 9, 11, 0.78);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: rgba(8, 9, 11, 0.88);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }

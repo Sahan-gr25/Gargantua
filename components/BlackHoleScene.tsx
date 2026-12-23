@@ -2,22 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { INTRO_DURATION, sceneControls } from "@/lib/sceneControls";
+import {
+  AdaptiveQualityGovernor,
+  TIER_PROFILES,
+  computeEffectiveDpr,
+  probeGpuCapabilities,
+  selectInitialTier,
+  type QualityMode,
+  type QualityTier,
+} from "@/lib/graphicsQuality";
+import {
+  INTRO_DURATION,
+  sceneControls,
+  setActiveQualityTier,
+} from "@/lib/sceneControls";
 
 /* ------------------------------------------------------------------ */
-/*  Asset configuration                                                */
+/*  Scene normalization constants                                      */
 /* ------------------------------------------------------------------ */
-
-// "Black Hole" 3D model by Nestaeric (Sketchfab) — CC Attribution 4.0
-// https://sketchfab.com/3d-models/black-hole-e410da98b1e545ae2acafaaa53587d
-const MODEL_DIR = "/black-hole";
-const MODEL_FILE = `${MODEL_DIR}/source/black%20hole.fbx`;
-const TEXTURE_DIR = `${MODEL_DIR}/textures/`;
 
 /** World-space radius the outer accretion ring is normalised to. */
 const MODEL_RADIUS = 4.95;
@@ -137,11 +143,13 @@ void main() {
 `;
 
 const DISK_FRAGMENT = /* glsl */ `
+precision highp float;
 uniform float uTime;
 uniform float uSpin;
 uniform float uHeat;
 uniform float uOpacity;
 uniform float uReveal;
+uniform float uDetail;
 varying vec2 vLocal;
 
 float hash(vec2 p) {
@@ -164,6 +172,7 @@ float fbm(vec2 p) {
   float a = 0.5;
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
   for (int i = 0; i < 4; i++) {
+    if (float(i) >= uDetail) break;
     v += a * noise(p);
     p = rot * p * 2.02;
     a *= 0.5;
@@ -196,7 +205,8 @@ void main() {
 
   // Fine concentric + logarithmic silver filament striations
   float fineRings = 0.55 + 0.45 * sin(rn * 48.0 - n1 * 5.5 + shear * 2.0);
-  float microFilaments = pow(clamp(0.5 + 0.5 * sin(rn * 96.0 + n2 * 7.0 - shear * 3.0), 0.0, 1.0), 2.0);
+  float mf = clamp(0.5 + 0.5 * sin(rn * 96.0 + n2 * 7.0 - shear * 3.0), 0.0, 1.0);
+  float microFilaments = mf * mf;
 
   // Inner photon-ring peak + outer feathery falloff with deep inter-band contrast
   float innerGlow = exp(-rn * 11.0) * 1.25;
@@ -235,6 +245,7 @@ void main() {
 `;
 
 const LENSING_ARCH_FRAGMENT = /* glsl */ `
+precision highp float;
 uniform float uTime;
 uniform float uSpin;
 uniform float uLens;
@@ -355,9 +366,9 @@ void main() {
   vAlpha = innerBright * outerFade * twinkle * uOpacity * (0.65 + 0.45 * uHeat);
   vTone = aTone;
 
-  // Keep particles fine and razor-crisp like cosmic dust (no giant blobs)
+  // Keep particles fine and razor-crisp like cosmic dust on Retina & desktop
   float distScale = 36.0 / max(1.8, -mv.z);
-  gl_PointSize = clamp(aSize * uPixelRatio * distScale, 1.0, 4.2 * uPixelRatio);
+  gl_PointSize = clamp(aSize * uPixelRatio * distScale, 1.0, 3.6 * uPixelRatio);
 }
 `;
 
@@ -557,37 +568,6 @@ void main() {
 `;
 
 /* ------------------------------------------------------------------ */
-/*  GLSL — Monochrome luminance desaturation for FBX black hole        */
-/* ------------------------------------------------------------------ */
-
-const MONO_TEX_VERTEX = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-const MONO_TEX_FRAGMENT = /* glsl */ `
-uniform sampler2D uMap;
-uniform float uHasMap;
-uniform float uBrightness;
-uniform float uOpacity;
-varying vec2 vUv;
-
-void main() {
-  vec4 tex = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(1.0);
-  // Strip all warm orange/gold saturation -> pure silver-white luminance
-  float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-  float alpha = tex.a * smoothstep(0.04, 0.42, lum) * uOpacity;
-  if (alpha < 0.01) discard;
-  float shaped = pow(lum, 1.15) * uBrightness;
-  vec3 silver = mix(vec3(0.76, 0.79, 0.84), vec3(1.0), smoothstep(0.35, 0.95, shaped));
-  gl_FragColor = vec4(silver * shaped, clamp(alpha, 0.0, 1.0));
-}
-`;
-
-/* ------------------------------------------------------------------ */
 /*  Full-page continuous scroll choreography poses                     */
 /* ------------------------------------------------------------------ */
 
@@ -690,71 +670,8 @@ function screenToWorldZ0(
 }
 
 /* ------------------------------------------------------------------ */
-/*  FBX monochrome material adapter                                    */
+/*  Resource disposal helper                                           */
 /* ------------------------------------------------------------------ */
-
-type TunedMaterials = {
-  ring: THREE.ShaderMaterial[];
-  lights: THREE.ShaderMaterial[];
-};
-
-function createMonoShaderMaterial(
-  map: THREE.Texture | null,
-  additive: boolean,
-  baseOpacity: number
-) {
-  return new THREE.ShaderMaterial({
-    vertexShader: MONO_TEX_VERTEX,
-    fragmentShader: MONO_TEX_FRAGMENT,
-    uniforms: {
-      uMap: { value: map },
-      uHasMap: { value: map ? 1 : 0 },
-      uBrightness: { value: 1.0 },
-      uOpacity: { value: baseOpacity },
-    },
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-  });
-}
-
-function tuneModelMaterial(
-  source: THREE.Material | undefined,
-  out: TunedMaterials
-): THREE.Material | undefined {
-  if (!source) return source;
-  const phong = source as THREE.MeshPhongMaterial;
-  const name = source.name || "";
-  const map = phong.map ?? null;
-
-  if (name === "ring" || name === "ring2") {
-    const mat = createMonoShaderMaterial(map, true, name === "ring" ? 0.42 : 0.22);
-    out.ring.push(mat);
-    return mat;
-  }
-
-  if (name.includes("light")) {
-    const mat = createMonoShaderMaterial(map, true, 0.48);
-    out.lights.push(mat);
-    return mat;
-  }
-
-  if (
-    name.includes("black") ||
-    name.includes("center") ||
-    name.includes("distortion")
-  ) {
-    return new THREE.MeshBasicMaterial({
-      color: 0x000000,
-      transparent: false,
-      depthWrite: true,
-      side: phong.side,
-    });
-  }
-
-  return new THREE.MeshBasicMaterial({ color: 0x000000 });
-}
 
 function disposeMaterial(material: THREE.Material) {
   const rec = material as unknown as Record<string, unknown>;
@@ -771,21 +688,7 @@ function disposeMaterial(material: THREE.Material) {
     const tex = rec[key] as THREE.Texture | undefined;
     if (tex && typeof tex.dispose === "function") tex.dispose();
   }
-  const shader = material as THREE.ShaderMaterial;
-  if (shader.uniforms?.uMap?.value && typeof shader.uniforms.uMap.value.dispose === "function") {
-    shader.uniforms.uMap.value.dispose();
-  }
   material.dispose();
-}
-
-function disposeHierarchy(root: THREE.Object3D) {
-  root.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    if (mesh.geometry) mesh.geometry.dispose();
-    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(mat)) mat.forEach(disposeMaterial);
-    else if (mat) disposeMaterial(mat);
-  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -854,17 +757,20 @@ export default function BlackHoleScene() {
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: !window.matchMedia("(max-width: 980px)").matches,
+        antialias: true,
         alpha: false,
         powerPreference: "high-performance",
       });
     } catch {
       sceneControls.webglFailed = true;
+      setActiveQualityTier("fallback");
       setFailed(true);
       return;
     }
-    if (!renderer.getContext()) {
+    const gl = renderer.getContext();
+    if (!gl) {
       sceneControls.webglFailed = true;
+      setActiveQualityTier("fallback");
       setFailed(true);
       return;
     }
@@ -872,18 +778,20 @@ export default function BlackHoleScene() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timeScale = reducedMotion ? 0.1 : 1;
 
-    // Hardware capability tiering for adaptive mobile & desktop quality
-    const navHW = navigator as Navigator & { deviceMemory?: number };
-    const lowEndDevice =
-      (navHW.hardwareConcurrency !== undefined && navHW.hardwareConcurrency <= 4) ||
-      (navHW.deviceMemory !== undefined && navHW.deviceMemory <= 4);
-    const isInitialMobile = window.innerWidth < 980;
-    const qualityTier: "high" | "medium" | "low" =
-      isInitialMobile && lowEndDevice
-        ? "low"
-        : isInitialMobile || lowEndDevice
-          ? "medium"
-          : "high";
+    // Centralized Adaptive Graphics Quality Engine (probes real WebGL2/GPU capability
+    // instead of downgrading high-DPI mobile phones like iPhone 14 Pro by screen width)
+    const gpuCaps = probeGpuCapabilities(gl);
+    const initialTier: QualityTier =
+      sceneControls.qualityMode !== "auto"
+        ? sceneControls.qualityMode
+        : selectInitialTier(gpuCaps, reducedMotion);
+    const governor = new AdaptiveQualityGovernor(initialTier);
+    if (sceneControls.qualityMode !== "auto") {
+      governor.setMode(sceneControls.qualityMode);
+    }
+    let activeTier: QualityTier = governor.getTier();
+    setActiveQualityTier(activeTier);
+    canvas.dataset.tier = activeTier;
 
     renderer.setClearColor(0x000000, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -940,6 +848,7 @@ export default function BlackHoleScene() {
       uHeat: { value: 1 },
       uOpacity: { value: 1 },
       uReveal: { value: 1 },
+      uDetail: { value: TIER_PROFILES[activeTier].fbmOctaves },
     };
     const diskGeo = new THREE.RingGeometry(1.26, 5.45, 144, 4);
     const diskMat = new THREE.ShaderMaterial({
@@ -955,13 +864,6 @@ export default function BlackHoleScene() {
     diskMesh.rotation.x = Math.PI / 2;
     diskMesh.renderOrder = 3;
     bhGroup.add(diskMesh);
-
-    // Subtle secondary atmospheric disk layer for depth
-    const diskMistMesh = new THREE.Mesh(diskGeo, diskMat);
-    diskMistMesh.rotation.x = Math.PI / 2 + 0.06;
-    diskMistMesh.scale.set(1.06, 1.06, 1);
-    diskMistMesh.renderOrder = 3;
-    bhGroup.add(diskMistMesh);
 
     // 4. Gravitationally Lensed Upper & Lower Light Arches (camera-facing billboard)
     const archUniforms = {
@@ -1030,9 +932,8 @@ export default function BlackHoleScene() {
     beamGroup.renderOrder = 4;
     bhGroup.add(beamGroup);
 
-    // 7. GPU Cosmic Particle Vortex & Gravitational Funnel (Ref #3, #6, #7)
-    const VORTEX_COUNT =
-      qualityTier === "high" ? 4800 : qualityTier === "medium" ? 2200 : 1200;
+    // 7. GPU Cosmic Particle Vortex & Gravitational Funnel (dynamic drawRange scaling)
+    const VORTEX_COUNT = 4800;
     const vPos = new Float32Array(VORTEX_COUNT * 3);
     const vRadius = new Float32Array(VORTEX_COUNT);
     const vAngle = new Float32Array(VORTEX_COUNT);
@@ -1115,8 +1016,8 @@ export default function BlackHoleScene() {
 
     // 8. Flowing Space-Time Filaments (Ref #4 & #5)
     const filamentGeo = buildSpaceTimeFilaments(
-      qualityTier === "high" ? 84 : qualityTier === "medium" ? 46 : 28,
-      qualityTier === "high" ? 42 : 26
+      gpuCaps.isWebGL2 ? 84 : 46,
+      gpuCaps.isWebGL2 ? 42 : 28
     );
     const filamentUniforms = {
       uTime: { value: 0 },
@@ -1154,16 +1055,6 @@ export default function BlackHoleScene() {
     sparkMesh.renderOrder = 8;
     bhGroup.add(sparkMesh);
 
-    // 10. Monochrome FBX black hole geometry layer (asynchronous enhancement)
-    const modelWrap = new THREE.Group();
-    modelWrap.visible = false;
-    bhGroup.add(modelWrap);
-
-    const tuned: TunedMaterials = { ring: [], lights: [] };
-    let spinPivot: THREE.Object3D | null = null;
-    let modelLoaded = false;
-    let modelAppear = 0;
-
     // Small silver-grey orbital satellite moon (preserving original orbiting planet)
     const planetMat = new THREE.MeshStandardMaterial({
       color: 0xc9cdd4,
@@ -1179,82 +1070,9 @@ export default function BlackHoleScene() {
     const ambient = new THREE.AmbientLight(0x303238, 0.45);
     scene.add(ambient);
 
-    /* ---------------- deferred optional monochrome FBX enhancement ---------------- */
-    // Defer FBX download & parsing until AFTER the 5-second intro finishes (and only on
-    // high-tier desktop) so the intro countdown NEVER freezes or stutters from synchronous
-    // multi-megabyte FBX/texture decoding.
-    let cancelled = false;
-    let fbxStarted = false;
-    const startDeferredFbx = () => {
-      if (cancelled || fbxStarted || qualityTier !== "high") return;
-      fbxStarted = true;
-      const assetBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-      const manager = new THREE.LoadingManager();
-      const loader = new FBXLoader(manager);
-      loader.setResourcePath(`${assetBase}${TEXTURE_DIR}`);
-      THREE.Cache.enabled = true;
-
-      loader.load(
-        `${assetBase}${MODEL_FILE}`,
-        (fbx) => {
-          if (cancelled) {
-            disposeHierarchy(fbx);
-            return;
-          }
-          const importedPlanet = fbx.getObjectByName("Planet");
-          if (importedPlanet?.parent) importedPlanet.parent.remove(importedPlanet);
-
-          const box = new THREE.Box3().setFromObject(fbx);
-          const size = box.getSize(new THREE.Vector3());
-          const center = box.getCenter(new THREE.Vector3());
-          const radius = Math.max(size.x, size.z) / 2 || 1;
-          const k = MODEL_RADIUS / radius;
-
-          const inner = new THREE.Group();
-          inner.scale.setScalar(k);
-          inner.position.copy(center).multiplyScalar(-k);
-          inner.add(fbx);
-          modelWrap.add(inner);
-
-          const ringMeshes: THREE.Mesh[] = [];
-          fbx.traverse((obj) => {
-            const mesh = obj as THREE.Mesh;
-            if (!mesh.isMesh) return;
-            if (mesh.name === "black_hole_ring") ringMeshes.push(mesh);
-
-            const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            const next = source.map((mat) => tuneModelMaterial(mat, tuned));
-            source.forEach((mat) => mat?.dispose());
-            mesh.material = next as THREE.Material | THREE.Material[];
-          });
-
-          if (ringMeshes.length > 0) {
-            const pivot = new THREE.Group();
-            for (const ring of ringMeshes) {
-              const parent = ring.parent ?? fbx;
-              if (!spinPivot) {
-                parent.add(pivot);
-                spinPivot = pivot;
-              }
-              pivot.add(ring);
-            }
-          }
-
-          modelWrap.visible = true;
-          modelLoaded = true;
-          canvas.dataset.bh = "ready";
-        },
-        undefined,
-        () => {
-          if (!cancelled) canvas.dataset.bh = "procedural";
-        }
-      );
-    };
-
     /* ---------------- gravitationally lensed monochrome starfield ---------------- */
 
-    const STAR_COUNT =
-      qualityTier === "high" ? 2600 : qualityTier === "medium" ? 1300 : 800;
+    const STAR_COUNT = 2600;
     const starPositions = new Float32Array(STAR_COUNT * 3);
     const starSizes = new Float32Array(STAR_COUNT);
     const starPhases = new Float32Array(STAR_COUNT);
@@ -1299,11 +1117,16 @@ export default function BlackHoleScene() {
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    /* ---------------- controlled monochrome bloom post-processing ---------------- */
+    /* ---------------- WebGL2 MSAA + controlled monochrome bloom post-processing ---------------- */
 
-    const composer = new EffectComposer(renderer);
+    const initialProfile = TIER_PROFILES[activeTier];
+    const composerRT = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.UnsignedByteType,
+      samples: gpuCaps.isWebGL2 ? initialProfile.msaaSamples : 0,
+    });
+    const composer = new EffectComposer(renderer, composerRT);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.34, 0.72);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.34, 0.68);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
@@ -1344,8 +1167,7 @@ export default function BlackHoleScene() {
       parallaxY: 0.4,
       small: false,
       mobile: false,
-      baseBloom: 0.44,
-      dprCap: qualityTier === "high" ? 1.75 : qualityTier === "medium" ? 1.4 : 1.15,
+      baseBloom: 0.28,
     };
 
     let viewportH = window.innerHeight;
@@ -1393,18 +1215,38 @@ export default function BlackHoleScene() {
       secTops.footer = topOf(footerEl, secTops.contact + vh);
     };
 
-    const applyResolution = (dprScale = 1) => {
+    const applyQualityProfile = (tier: QualityTier) => {
+      activeTier = tier;
+      const profile = TIER_PROFILES[tier] ?? TIER_PROFILES.high;
+      setActiveQualityTier(tier);
+      canvas.dataset.tier = tier;
+
+      // Zero-allocation dynamic geometry density scaling via setDrawRange
+      vortexGeo.setDrawRange(0, Math.round(VORTEX_COUNT * profile.particleRatio));
+      starGeo.setDrawRange(0, Math.round(STAR_COUNT * profile.starRatio));
+      diskUniforms.uDetail.value = profile.fbmOctaves;
+
+      // Update WebGL2 MSAA samples on the composer render target without recreating renderer
+      if (gpuCaps.isWebGL2 && composerRT.samples !== profile.msaaSamples) {
+        composerRT.samples = profile.msaaSamples;
+      }
+
       const w = viewportW;
       const h = viewportH;
       if (w === 0 || h === 0) return;
-      activeDpr = Math.max(0.8, Math.min(window.devicePixelRatio || 1, view.dprCap) * dprScale);
+
+      activeDpr = computeEffectiveDpr(profile, window.devicePixelRatio || 1, w, h);
+      canvas.dataset.dpr = activeDpr.toFixed(2);
       renderer.setPixelRatio(activeDpr);
       renderer.setSize(w, h, false);
       composer.setPixelRatio(activeDpr);
       composer.setSize(w, h);
-      // Half-resolution bloom on mobile cuts GPU fill-rate cost ~65% with identical look
-      if (view.mobile) {
-        bloom.setSize(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
+      bloom.enabled = profile.bloomEnabled;
+      if (profile.bloomEnabled) {
+        bloom.setSize(
+          Math.max(1, Math.round(w * profile.bloomScale)),
+          Math.max(1, Math.round(h * profile.bloomScale))
+        );
       }
       starUniforms.uPixelRatio.value = activeDpr;
       vortexUniforms.uPixelRatio.value = activeDpr;
@@ -1750,16 +1592,9 @@ export default function BlackHoleScene() {
 
       view.parallaxX = mobile ? 0.35 : 0.85;
       view.parallaxY = mobile ? 0.22 : 0.4;
-      view.baseBloom = mobile ? 0.22 : 0.28;
-      view.dprCap = mobile
-        ? lowEndDevice
-          ? 1.05
-          : 1.25
-        : lowEndDevice
-          ? 1.3
-          : 1.5;
+      view.baseBloom = mobile ? 0.24 : 0.28;
 
-      applyResolution(1);
+      applyQualityProfile(activeTier);
       measureSections();
     };
 
@@ -1818,9 +1653,7 @@ export default function BlackHoleScene() {
     let lastFrame = performance.now();
     const startTime = lastFrame;
 
-    // Adaptive quality scaling if frame time exceeds threshold
-    let slowFrameAccum = 0;
-    let dprScale = 1;
+    let lastQualityMode: QualityMode = sceneControls.qualityMode;
 
     // Damped Lab controls
     let spinCur = sceneControls.spin;
@@ -1828,13 +1661,11 @@ export default function BlackHoleScene() {
     let lensCur = sceneControls.lens;
     let yawCur = sceneControls.yaw;
     let pitchCur = sceneControls.pitch;
-    let spinT = 0;
     let planetT = 0;
 
     const bhWorldCenter = new THREE.Vector3();
     const keys: { y: number; pose: Pose }[] = [];
     let warmupFrames = 0;
-    let fbxScheduled = false;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -1881,22 +1712,21 @@ export default function BlackHoleScene() {
         });
       }
 
-      // Schedule optional high-tier desktop FBX enhancement strictly AFTER intro finishes
-      if (!sceneControls.introActive && !fbxScheduled && qualityTier === "high") {
-        fbxScheduled = true;
-        window.setTimeout(startDeferredFbx, 1200);
+      // Respond immediately to user quality mode overrides in Singularity Lab
+      if (sceneControls.qualityMode !== lastQualityMode) {
+        lastQualityMode = sceneControls.qualityMode;
+        const nextTier = governor.setMode(lastQualityMode);
+        if (nextTier !== activeTier) {
+          applyQualityProfile(nextTier);
+        }
       }
 
-      // Lightweight adaptive quality check (downgrades DPR slightly if sustained < 34 FPS)
-      if (elapsed > 2.5 && rawDt > 0.03 && rawDt < 0.25 && dprScale > 0.72) {
-        slowFrameAccum += rawDt;
-        if (slowFrameAccum > 2.2) {
-          dprScale = Math.max(0.72, dprScale - 0.14);
-          applyResolution(dprScale);
-          slowFrameAccum = 0;
+      // Rolling frame-time Adaptive Graphics Governor (only after initial warm-up & intro)
+      if (elapsed > 3.5 && !sceneControls.introActive) {
+        const nextTier = governor.recordFrame(rawDt * 1000, now);
+        if (nextTier && nextTier !== activeTier) {
+          applyQualityProfile(nextTier);
         }
-      } else {
-        slowFrameAccum = Math.max(0, slowFrameAccum - dt * 0.5);
       }
 
       /* ---------- scroll choreography using cached section offsets (zero layout thrash) ---------- */
@@ -2068,7 +1898,6 @@ export default function BlackHoleScene() {
       yawCur += (sceneControls.yaw - yawCur) * kc;
       pitchCur += (sceneControls.pitch - pitchCur) * kc;
 
-      spinT += dt * timeScale * spinCur;
       planetT += dt * timeScale * (0.5 + 0.5 * spinCur);
 
       /* ---------- subtle desktop pointer parallax ---------- */
@@ -2156,27 +1985,6 @@ export default function BlackHoleScene() {
       starUniforms.uTime.value = t;
       starUniforms.uLens.value = effectiveLens * introGlobalVisibility;
 
-      // Subtle monochrome FBX surface blend
-      if (modelLoaded) {
-        const grow = reducedMotion ? 0.5 : 1 - Math.pow(0.0018, dt);
-        modelAppear += (1 - modelAppear) * grow;
-        modelWrap.scale.setScalar(0.84 + 0.16 * modelAppear);
-        if (spinPivot) spinPivot.rotation.y = spinT * 0.28;
-        const fbxHeat = THREE.MathUtils.clamp(0.45 + 0.55 * effectiveHeat, 0.2, 1.8);
-        for (const m of tuned.ring) {
-          m.uniforms.uBrightness.value = fbxHeat;
-          m.uniforms.uOpacity.value = 0.22 * introGlobalVisibility * cur.glow;
-        }
-        for (const m of tuned.lights) {
-          m.uniforms.uBrightness.value = THREE.MathUtils.clamp(
-            0.4 + 0.6 * effectiveLens,
-            0.2,
-            1.7
-          );
-          m.uniforms.uOpacity.value = 0.16 * introGlobalVisibility * cur.glow;
-        }
-      }
-
       // Controlled white bloom — crisp silver glow while preserving pitch-black void
       bloom.strength = THREE.MathUtils.clamp(
         view.baseBloom * (0.48 + 0.56 * heatCur) * (0.88 + 0.14 * lensCur) * cur.glow,
@@ -2198,7 +2006,11 @@ export default function BlackHoleScene() {
         dimEl.style.opacity = cur.dim.toFixed(3);
       }
 
-      composer.render();
+      if (TIER_PROFILES[activeTier]?.bloomEnabled) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
       if (warmupFrames < 3) warmupFrames++;
     };
 
@@ -2207,8 +2019,9 @@ export default function BlackHoleScene() {
     /* ---------------- cleanup ---------------- */
 
     return () => {
-      cancelled = true;
       delete canvas.dataset.bh;
+      delete canvas.dataset.tier;
+      delete canvas.dataset.dpr;
       cancelAnimationFrame(raf);
       ro?.disconnect();
       window.removeEventListener("resize", resize);
@@ -2223,6 +2036,7 @@ export default function BlackHoleScene() {
         if (Array.isArray(mat)) mat.forEach(disposeMaterial);
         else if (mat) disposeMaterial(mat);
       });
+      composerRT.dispose();
       composer.dispose();
       renderer.dispose();
     };
