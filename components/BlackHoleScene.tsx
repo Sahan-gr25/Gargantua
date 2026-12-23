@@ -83,8 +83,8 @@ void main() {
   float core = pow(disc, 3.0);
   float a = core * vTwinkle;
   if (a < 0.015) discard;
-  vec3 col = mix(vec3(0.58, 0.61, 0.66), vec3(1.0, 1.0, 1.0), vTone);
-  gl_FragColor = vec4(col * (1.35 + vLensBoost) * a, a);
+  vec3 col = mix(vec3(0.56, 0.58, 0.61), vec3(0.894, 0.898, 0.906), vTone);
+  gl_FragColor = vec4(col * (1.28 + vLensBoost) * a, a);
 }
 `;
 
@@ -125,7 +125,7 @@ void main() {
   float angle = atan(vWorldPos.y, vWorldPos.x);
   float shimmer = 0.88 + 0.12 * sin(angle * 7.0 - uTime * 1.4) * cos(angle * 3.0 + uTime * 0.7);
   float intensity = (fresnel * 0.55 + outerHairline * 1.45) * shimmer * (0.55 + 0.45 * uLens) * (0.65 + 0.35 * uHeat);
-  vec3 col = mix(vec3(0.78, 0.81, 0.86), vec3(1.0), clamp(outerHairline * 1.6, 0.0, 1.0));
+  vec3 col = mix(vec3(0.753, 0.753, 0.753), vec3(0.894, 0.898, 0.906), clamp(outerHairline * 1.6, 0.0, 1.0));
   gl_FragColor = vec4(col * intensity * uOpacity, clamp(intensity * uOpacity, 0.0, 1.0));
 }
 `;
@@ -221,10 +221,10 @@ void main() {
   float lum = (innerGlow + density * outerFade * 0.88) * innerCut * doppler * revealMask;
   lum *= (0.36 + 0.58 * uHeat);
 
-  // Pure monochrome silver-white grading (Graphite -> Cosmic Silver -> Pure White)
-  vec3 silver = vec3(0.74, 0.77, 0.82);
-  vec3 pureWhite = vec3(1.0, 1.0, 1.0);
-  vec3 col = mix(silver, pureWhite, smoothstep(0.32, 1.15, lum));
+  // Premium metallic silver grading (Soft Silver #A0A4AA -> Silver #C0C0C0 -> Polished #E4E5E7)
+  vec3 silver = vec3(0.71, 0.725, 0.745);
+  vec3 polishedSilver = vec3(0.894, 0.898, 0.906);
+  vec3 col = mix(silver, polishedSilver, smoothstep(0.32, 1.15, lum));
 
   float alpha = clamp(lum * 0.82 * uOpacity, 0.0, 0.92);
   if (alpha < 0.008) discard;
@@ -304,7 +304,7 @@ void main() {
   halo *= voidMask * smoothstep(0.98, 0.52, r);
   halo *= (0.42 + 0.55 * uLens) * (0.48 + 0.45 * uHeat);
 
-  vec3 col = mix(vec3(0.74, 0.77, 0.82), vec3(1.0), smoothstep(0.32, 1.05, halo));
+  vec3 col = mix(vec3(0.71, 0.725, 0.745), vec3(0.894, 0.898, 0.906), smoothstep(0.32, 1.05, halo));
   float alpha = clamp(halo * 0.76 * uOpacity, 0.0, 0.92);
   if (alpha < 0.005) discard;
   gl_FragColor = vec4(col * halo * uOpacity, alpha);
@@ -382,8 +382,8 @@ void main() {
   float disc = smoothstep(1.0, 0.0, d);
   float a = pow(disc, 2.8) * vAlpha;
   if (a < 0.015) discard;
-  vec3 col = mix(vec3(0.62, 0.65, 0.7), vec3(1.0, 1.0, 1.0), vTone);
-  gl_FragColor = vec4(col * a * 1.4, clamp(a, 0.0, 1.0));
+  vec3 col = mix(vec3(0.58, 0.60, 0.63), vec3(0.88, 0.89, 0.905), vTone);
+  gl_FragColor = vec4(col * a * 1.32, clamp(a, 0.0, 1.0));
 }
 `;
 
@@ -443,7 +443,7 @@ void main() {
   float nearCore = 0.45 + 0.75 * exp(-max(vRadius - 1.4, 0.0) * 0.32);
   float a = ends * pulse * nearCore * uOpacity * (0.5 + 0.5 * uLens);
   if (a < 0.01) discard;
-  vec3 col = mix(vec3(0.72, 0.75, 0.8), vec3(1.0), pulse * 0.75);
+  vec3 col = mix(vec3(0.68, 0.70, 0.73), vec3(0.894, 0.898, 0.906), pulse * 0.75);
   gl_FragColor = vec4(col * a, clamp(a, 0.0, 0.85));
 }
 `;
@@ -489,7 +489,7 @@ void main() {
   float lum = (sharpRing * 0.85 + microRing + ticks + rim * 1.15) * radialMask * uOpacity;
   if (lum < 0.01) discard;
 
-  vec3 col = mix(vec3(0.76, 0.79, 0.84), vec3(1.0), clamp(rim + sharpRing * 0.5, 0.0, 1.0));
+  vec3 col = mix(vec3(0.73, 0.745, 0.765), vec3(0.894, 0.898, 0.906), clamp(rim + sharpRing * 0.5, 0.0, 1.0));
   gl_FragColor = vec4(col * lum, clamp(lum, 0.0, 1.0));
 }
 `;
@@ -532,7 +532,7 @@ void main() {
   float lum = ((needle + innerGlow + mist) * baseFade + coreFlare + node * 0.7) * uOpacity * (0.7 + 0.35 * uHeat);
   if (lum < 0.008) discard;
 
-  vec3 col = mix(vec3(0.82, 0.85, 0.9), vec3(1.0), clamp(needle + coreFlare, 0.0, 1.0));
+  vec3 col = mix(vec3(0.753, 0.765, 0.785), vec3(0.894, 0.898, 0.906), clamp(needle + coreFlare, 0.0, 1.0));
   gl_FragColor = vec4(col * lum, clamp(lum, 0.0, 1.0));
 }
 `;
@@ -563,7 +563,7 @@ void main() {
   float pulse = 0.88 + 0.12 * sin(uTime * 4.5);
   float lum = (point + halo + hStreak + vStreak) * pulse * uOpacity;
   if (lum < 0.008) discard;
-  gl_FragColor = vec4(vec3(1.0) * lum, clamp(lum, 0.0, 1.0));
+  gl_FragColor = vec4(vec3(0.894, 0.898, 0.906) * lum, clamp(lum, 0.0, 1.0));
 }
 `;
 

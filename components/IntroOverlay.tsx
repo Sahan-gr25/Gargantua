@@ -19,13 +19,56 @@ export default function IntroOverlay() {
   const finishedRef = useRef(false);
   const handoffRef = useRef(false);
   const readyRef = useRef(false);
-  const lastSecRef = useRef(5);
 
-  const clockTimeRef = useRef<HTMLElement>(null);
-  const clockWrapRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const progressFillRef = useRef<HTMLSpanElement>(null);
+  const hubbleCraftRef = useRef<HTMLDivElement>(null);
+  const hubbleTrailRef = useRef<SVGPathElement>(null);
+  const hubbleDotRef = useRef<SVGCircleElement>(null);
   const skipBtnRef = useRef<HTMLButtonElement>(null);
+  const [hubbleHidden, setHubbleHidden] = useState(false);
+
+  const updateHubblePose = useCallback((progress: number) => {
+    const p = Math.min(Math.max(progress, 0), 1);
+    const smooth = p * p * (3 - 2 * p);
+    const t = p * 0.42 + smooth * 0.58;
+
+    // Subtle curved diagonal orbital path inside bounded upper-right stage (lower-left -> upper-right)
+    // Quadratic Bezier in stage-percentage coordinates (x: 12%->82%, y: 76%->18%)
+    const inv = 1 - t;
+    const xPct = inv * inv * 12 + 2 * inv * t * 54 + t * t * 82;
+    const yPct = inv * inv * 76 + 2 * inv * t * 40 + t * t * 18;
+    const rotDeg = -6.5 + t * 11.5;
+    const scale = 0.8 + t * 0.24;
+
+    // Graceful fade-in at intro start & natural fade-out at intro completion
+    const fadeIn = Math.min(1, p / 0.14);
+    const fadeOut = p > 0.84 ? Math.max(0, (1 - p) / 0.16) : 1;
+    const opacity = fadeIn * fadeOut;
+
+    const craft = hubbleCraftRef.current;
+    if (craft) {
+      craft.style.left = `${xPct.toFixed(2)}%`;
+      craft.style.top = `${yPct.toFixed(2)}%`;
+      craft.style.transform = `translate3d(-50%, -50%, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      craft.style.opacity = opacity.toFixed(3);
+    }
+
+    const trail = hubbleTrailRef.current;
+    if (trail) {
+      const len = 340;
+      const drawn = Math.max(0, Math.min(len, len * t));
+      trail.style.strokeDashoffset = (len - drawn).toFixed(1);
+      trail.style.opacity = (opacity * 0.65).toFixed(3);
+    }
+
+    const dot = hubbleDotRef.current;
+    if (dot) {
+      const vx = inv * inv * 38 + 2 * inv * t * 173 + t * t * 262;
+      const vy = inv * inv * 152 + 2 * inv * t * 80 + t * t * 36;
+      dot.setAttribute("cx", vx.toFixed(1));
+      dot.setAttribute("cy", vy.toFixed(1));
+      dot.style.opacity = (opacity * 0.85).toFixed(3);
+    }
+  }, []);
 
   const restoreScrollTarget = useCallback(() => {
     const hash = window.location.hash;
@@ -55,11 +98,7 @@ export default function IntroOverlay() {
       sceneControls.introProgress = 1;
       sceneControls.introActive = false;
 
-      if (clockTimeRef.current) clockTimeRef.current.textContent = "00:00";
-      if (progressFillRef.current) progressFillRef.current.style.width = "100%";
-      if (progressBarRef.current) {
-        progressBarRef.current.setAttribute("aria-valuenow", "100");
-      }
+      updateHubblePose(1);
 
       // Unlock scroll and guarantee fresh visits land at Hero (y = 0), never About
       document.documentElement.classList.remove("intro-locked");
@@ -74,7 +113,7 @@ export default function IntroOverlay() {
         setPhase("done");
       }, LEAVE_DURATION_MS);
     },
-    [restoreScrollTarget]
+    [restoreScrollTarget, updateHubblePose]
   );
 
   useEffect(() => {
@@ -103,12 +142,12 @@ export default function IntroOverlay() {
     finishedRef.current = false;
     handoffRef.current = false;
     readyRef.current = sceneControls.sceneReady;
-    lastSecRef.current = 5;
 
     sceneControls.introActive = true;
     sceneControls.introElapsed = 0;
     sceneControls.introProgress = 0;
     sceneControls.introSkipped = false;
+    updateHubblePose(0);
 
     document.documentElement.classList.add("intro-locked");
     document.body.classList.add("intro-active");
@@ -124,27 +163,7 @@ export default function IntroOverlay() {
         setSceneReady(true);
       }
 
-      const remaining = Math.max(0, Math.ceil(INTRO_DURATION - elapsed));
-      if (remaining !== lastSecRef.current) {
-        lastSecRef.current = remaining;
-        if (clockTimeRef.current) {
-          clockTimeRef.current.textContent = `00:${String(remaining).padStart(2, "0")}`;
-        }
-        if (clockWrapRef.current) {
-          clockWrapRef.current.setAttribute(
-            "aria-label",
-            `Intro ends in ${remaining} seconds`
-          );
-        }
-      }
-
-      const pct = Math.min(Math.max(progress * 100, 0), 100);
-      if (progressFillRef.current) {
-        progressFillRef.current.style.width = `${pct.toFixed(2)}%`;
-      }
-      if (progressBarRef.current) {
-        progressBarRef.current.setAttribute("aria-valuenow", String(Math.round(pct)));
-      }
+      updateHubblePose(progress);
 
       if (elapsed >= INTRO_HANDOFF_TIME && !handoffRef.current) {
         handoffRef.current = true;
@@ -197,17 +216,11 @@ export default function IntroOverlay() {
       document.body.classList.remove("intro-active");
       document.body.style.overflow = "";
     };
-  }, [completeIntro]);
+  }, [completeIntro, updateHubblePose]);
 
   if (phase === "done") return null;
 
   const isLeaving = phase === "leaving";
-
-  const clockLabel = isHandoff
-    ? sceneReady
-      ? "READY"
-      : "SCENE READYING"
-    : "ENTERING IN";
 
   const statusText = isHandoff
     ? sceneReady
@@ -242,17 +255,53 @@ export default function IntroOverlay() {
           />
           <span className="intro-wordmark">GARGANTUA</span>
         </span>
-        <div
-          ref={clockWrapRef}
-          className="intro-clock"
-          role="timer"
-          aria-label="Intro ends in 5 seconds"
-        >
-          <span className="intro-clock-label mono">{clockLabel}</span>
-          <strong ref={clockTimeRef} className="intro-clock-time mono" aria-hidden="true">
-            00:05
-          </strong>
-        </div>
+        {!hubbleHidden && (
+          <div className="intro-hubble-stage" aria-hidden="true">
+            <svg
+              className="intro-hubble-trail"
+              viewBox="0 0 320 200"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="hubbleTrailGrad" x1="12%" y1="78%" x2="86%" y2="18%">
+                  <stop offset="0%" stopColor="#A0A4AA" stopOpacity="0" />
+                  <stop offset="55%" stopColor="#C0C0C0" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#E4E5E7" stopOpacity="0.92" />
+                </linearGradient>
+              </defs>
+              <path
+                ref={hubbleTrailRef}
+                d="M 38 152 Q 173 80 262 36"
+                stroke="url(#hubbleTrailGrad)"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeDasharray="340"
+                strokeDashoffset="340"
+              />
+              <circle
+                ref={hubbleDotRef}
+                cx="38"
+                cy="152"
+                r="2.2"
+                fill="#E4E5E7"
+                style={{ opacity: 0 }}
+              />
+            </svg>
+            <div ref={hubbleCraftRef} className="intro-hubble-craft">
+              <img
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/hubble-telescope.webp`}
+                alt=""
+                width={640}
+                height={517}
+                className="intro-hubble-img"
+                decoding="async"
+                fetchPriority="high"
+                onError={() => setHubbleHidden(true)}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="intro-caption">
@@ -286,18 +335,6 @@ export default function IntroOverlay() {
         >
           SKIP INTRO <span aria-hidden="true">↗</span>
         </button>
-      </div>
-
-      <div
-        ref={progressBarRef}
-        className="intro-progress"
-        role="progressbar"
-        aria-label="Intro sequence progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={0}
-      >
-        <span ref={progressFillRef} style={{ width: "0%" }} />
       </div>
     </div>
   );
