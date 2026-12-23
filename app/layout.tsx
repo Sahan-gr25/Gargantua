@@ -53,12 +53,21 @@ export const metadata: Metadata = {
     description:
       "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
     url: "/",
+    images: [
+      {
+        url: "/brand/gargantua-logo-full.png",
+        width: 720,
+        height: 449,
+        alt: "Gargantua Software Solutions",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Gargantua Software Solutions — Software with gravitational pull",
     description:
       "We design and engineer high-performance web platforms, mobile apps, AI products and immersive 3D experiences.",
+    images: ["/brand/gargantua-logo-full.png"],
   },
 };
 
@@ -74,6 +83,13 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <head>
+        <link
+          rel="preload"
+          as="image"
+          href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png`}
+        />
+      </head>
       <body>
         {children}
         {/* Without JS the intro overlay and scroll-reveal would leave content invisible */}

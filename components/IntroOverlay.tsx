@@ -229,7 +229,19 @@ export default function IntroOverlay() {
       <div className="intro-gridlines" aria-hidden="true" />
 
       <div className="intro-topline">
-        <span className="intro-wordmark">GARGANTUA</span>
+        <span className="intro-brand">
+          <img
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png`}
+            alt=""
+            aria-hidden="true"
+            width={280}
+            height={136}
+            className="intro-brand-symbol"
+            decoding="async"
+            fetchPriority="high"
+          />
+          <span className="intro-wordmark">GARGANTUA</span>
+        </span>
         <div
           ref={clockWrapRef}
           className="intro-clock"

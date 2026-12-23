@@ -9,8 +9,8 @@ export default function Footer() {
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand">
-            <a href="#top" aria-label="Gargantua Software Solutions — back to top">
-              <Logo id="footer-logo" />
+            <a href="#top" className="footer-logo-link" aria-label="Gargantua Software Solutions — back to top">
+              <Logo id="footer-logo" variant="full" />
             </a>
             <p>
               We design and engineer software with gravitational pull — web,
