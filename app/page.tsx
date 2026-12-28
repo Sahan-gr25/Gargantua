@@ -1,3 +1,4 @@
+import QuickContact from "@/components/QuickContact";
 import BlackHoleScene from "@/components/BlackHoleScene";
 import IntroOverlay from "@/components/IntroOverlay";
 import ScrollFX from "@/components/ScrollFX";
@@ -39,6 +40,7 @@ export default function HomePage() {
         </main>
         <Footer />
       </div>
+      <QuickContact />
     </>
   );
 }

@@ -10,12 +10,12 @@ The whole page is layered over one real-time WebGL black hole: the **"Black Hole
 - **Interactive Singularity Lab** — drive the live scene yourself: three physics presets (Gargantua, Eclipse, Quasar), Spin / Heat / Lensing sliders, drag or arrow-key orbit with a live HUD readout, auto-orbit toggle and reset
 - **Multi-layer parallax** — scroll parallax (`data-parallax`), pointer depth parallax (`data-depth`), a cursor glow and 3D-tilt card visuals across the page
 - **Three.js black hole** — the FBX model is loaded at runtime with `FBXLoader`, normalised and centred, with self-lit basic materials, additive light arcs, a spinning accretion ring and HDR bloom (`EffectComposer` + `UnrealBloomPass`)
-- **Static export** — `output: "export"`, deployable to GitHub Pages or any static host
+- **Next.js on Vercel** with a separate static GitHub Pages build
 - **Fully responsive** — dedicated compositions for desktop, tablet and mobile (down to 320px)
 - **Accessible** — semantic markup, skip link, keyboard-friendly full-screen mobile menu (scroll lock, Escape closes and restores focus), scroll-spy nav + reading-progress bar, `prefers-reduced-motion` static fallbacks (including the pinned manifesto), focus styles and 44–48px touch targets
 - **CSS-only fallback** — a gradient black hole is shown if WebGL is unavailable, and a `<noscript>` fallback reveals all content
 - **No UI framework** — hand-written CSS with an editorial design system (black / gold / amber tokens, Space Grotesk + Inter + JetBrains Mono), scroll-reveal animations and pointer-following spotlight cards
-- **Working contact form** — builds a pre-filled `mailto:` email draft (no backend required), with inline validation errors (`aria-describedby`/`role="alert"`) and focus management
+- **Website inquiries** - both forms share the protected POST route. See [configuration and testing](INQUIRIES.md), [Preview](PREVIEW.md) and [Gmail replies](GMAIL-REPLIES.md).
 
 ## Page sections
 
@@ -28,14 +28,14 @@ Requires **Node.js 20.9+**.
 ```bash
 npm install
 npm run dev        # start dev server at http://localhost:3000
-npm run build      # production build → static files in ./out
+npm run build      # production Next.js build
 npm run typecheck  # TypeScript check
 ```
 
-To preview the static export locally:
+To preview the production build locally (delivery disabled outside Vercel production):
 
 ```bash
-npx serve out
+npm start
 ```
 
 ## Project structure
@@ -92,7 +92,7 @@ The repository includes a GitHub Actions workflow (`.github/workflows/deploy.yml
 3. The workflow builds with `GITHUB_PAGES=true`, which switches `basePath` to `/Gargantua` (see `next.config.ts`).
 4. Your site will be available at `https://sahan-gr25.github.io/Gargantua/`.
 
-You can also deploy the `out/` folder to Vercel, Netlify, Cloudflare Pages or any static host. When hosting at a domain root, build **without** `GITHUB_PAGES` set.
+Static hosting cannot run the inquiry API. Use the Next.js preset in the existing Vercel project for live inquiries.
 
 ## Branches
 

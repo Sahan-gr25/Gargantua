@@ -226,12 +226,16 @@ ol[class] {
 
 .intro-topline {
   top: max(clamp(1.25rem, 4vh, 2.5rem), env(safe-area-inset-top));
+  align-items: flex-start;
 }
 
 .intro-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
+  margin-top: clamp(1.5rem, 5.2vh, 3.1rem);
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .intro-brand-symbol {
@@ -240,6 +244,31 @@ ol[class] {
   flex: 0 0 auto;
   object-fit: contain;
   mix-blend-mode: screen;
+}
+
+.intro-brand-text {
+  gap: 5px;
+}
+
+.intro-brand-wordmark {
+  position: relative;
+  display: block;
+  width: clamp(146px, 12.6vw, 174px);
+  aspect-ratio: 728 / 54;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.intro-brand-wordmark-img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  display: block;
+  mix-blend-mode: screen;
+  user-select: none;
 }
 
 .intro-hubble-stage {
@@ -941,6 +970,12 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   }
   .intro-brand-symbol {
     width: 46px;
+  }
+  .intro-brand-text {
+    gap: 4px;
+  }
+  .intro-brand-wordmark {
+    width: 138px;
   }
   .logo-name {
     font-size: 13.5px;
@@ -4362,6 +4397,9 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .intro-topline {
     align-items: flex-start;
   }
+  .intro-brand {
+    margin-top: 0.25rem;
+  }
   .intro-clock-time {
     font-size: clamp(2.4rem, 11.5vw, 3.6rem);
   }
@@ -4744,11 +4782,17 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .intro-brand {
     gap: 8px;
   }
+  .intro-brand {
+    margin-top: 0.15rem;
+  }
   .logo-horizontal-img {
     height: 28px;
   }
   .intro-brand-symbol {
-    width: 42px;
+    width: 38px;
+  }
+  .intro-brand-wordmark {
+    width: 118px;
   }
   .logo-name {
     font-size: 13px;
@@ -4827,6 +4871,9 @@ body:has(.intro-screen:not(.is-leaving)) .site {
 @media (max-height: 540px) and (max-width: 980px) {
   .intro-topline {
     top: 0.85rem;
+  }
+  .intro-brand {
+    margin-top: 0.35rem;
   }
   .intro-bottomline {
     bottom: 0.85rem;
@@ -4953,3 +5000,18 @@ body:has(.intro-screen:not(.is-leaving)) .site {
     display: none !important;
   }
 }
+
+.contact-challenge:empty { display: none; }
+.contact-challenge { max-width: 100%; overflow: auto; }
+.contact-form button:disabled { opacity: .7; cursor: wait; }
+.contact-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .contact-spinner { animation: inquiry-spin .8s linear infinite; }
+}
+@keyframes inquiry-spin { to { transform: rotate(360deg); } }

@@ -315,9 +315,19 @@ export default function IntroOverlay() {
             decoding="async"
             fetchPriority="high"
           />
-          <span className="logo-text">
-            <span className="logo-name">GARGANTUA</span>
-            <span className="logo-sub">SOFTWARE SOLUTIONS</span>
+          <span className="logo-text intro-brand-text">
+            <span className="intro-brand-wordmark">
+              <img
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-full.png?v=3`}
+                alt="GARGANTUA"
+                width={728}
+                height={246}
+                className="intro-brand-wordmark-img"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </span>
+            <span className="logo-sub intro-brand-sub">SOFTWARE SOLUTIONS</span>
           </span>
         </span>
         {!hubbleHidden && (

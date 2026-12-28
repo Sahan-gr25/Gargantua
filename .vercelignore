@@ -1,0 +1,14 @@
+.env*
+.git/
+.github/
+.vercel/
+.next/
+out/
+node_modules/
+*.tsbuildinfo
+*.md
+*.html
+*.txt
+tests/
+next-env.d.ts
+*.log
