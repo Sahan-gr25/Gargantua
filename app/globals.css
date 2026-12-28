@@ -883,12 +883,13 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   align-items: center;
   gap: 9px;
 }
-.logo-symbol-img {
-  width: 54px;
-  height: auto;
+.logo-horizontal-img {
+  height: 36px;
+  width: auto;
+  display: block;
   flex: 0 0 auto;
   object-fit: contain;
-  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.12));
 }
 .logo-full-wrap {
   display: inline-flex;
@@ -938,7 +939,6 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .intro-brand {
     gap: 8px;
   }
-  .logo-symbol-img,
   .intro-brand-symbol {
     width: 46px;
   }
@@ -4552,6 +4552,9 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .nav-cta {
     display: none;
   }
+  .logo-horizontal-img {
+    height: 30px;
+  }
   .nav-mobile {
     padding-top: calc(6.2rem + env(safe-area-inset-top));
   }
@@ -4741,7 +4744,9 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   .intro-brand {
     gap: 8px;
   }
-  .logo-symbol-img,
+  .logo-horizontal-img {
+    height: 28px;
+  }
   .intro-brand-symbol {
     width: 42px;
   }

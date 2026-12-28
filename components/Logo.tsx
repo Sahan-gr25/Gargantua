@@ -14,10 +14,10 @@ export default function Logo({
     return (
       <span className={`logo logo-full-wrap ${className}`.trim()}>
         <img
-          src={`${ASSET_BASE}/brand/gargantua-logo-full.png?v=2`}
+          src={`${ASSET_BASE}/brand/gargantua-logo-full.png?v=3`}
           alt="Gargantua Software Solutions"
-          width={880}
-          height={482}
+          width={728}
+          height={246}
           className="logo-full-img"
           decoding="async"
         />
@@ -28,19 +28,14 @@ export default function Logo({
   return (
     <span className={`logo ${className}`.trim()}>
       <img
-        src={`${ASSET_BASE}/brand/gargantua-logo-symbol.png?v=2`}
-        alt=""
-        aria-hidden="true"
-        width={280}
-        height={114}
-        className="logo-symbol-img"
+        src={`${ASSET_BASE}/brand/gargantua-logo-horizontal.png`}
+        alt="Gargantua Software Solutions"
+        width={790}
+        height={120}
+        className="logo-horizontal-img"
         decoding="async"
         fetchPriority="high"
       />
-      <span className="logo-text">
-        <span className="logo-name">GARGANTUA</span>
-        <span className="logo-sub">SOFTWARE SOLUTIONS</span>
-      </span>
     </span>
   );
 }

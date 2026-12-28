@@ -53,9 +53,9 @@ export const metadata: Metadata = {
     url: "/",
     images: [
       {
-        url: "/brand/gargantua-logo-full.png?v=2",
-        width: 720,
-        height: 449,
+        url: "/brand/gargantua-logo-full.png?v=3",
+        width: 728,
+        height: 246,
         alt: "Gargantua Software Solutions",
       },
     ],
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
     title: "Gargantua Software Solutions | Engineering the Future of Finance",
     description:
       "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
-    images: ["/brand/gargantua-logo-full.png?v=2"],
+    images: ["/brand/gargantua-logo-full.png?v=3"],
   },
 };
 
@@ -90,7 +90,7 @@ export default function RootLayout({
         <link
           rel="preload"
           as="image"
-          href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png?v=2`}
+          href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/gargantua-logo-symbol.png?v=3`}
         />
       </head>
       <body>
