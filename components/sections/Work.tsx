@@ -1,60 +1,80 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Icon from "../Icons";
+import ProductCard from "../ProductCard";
 import ProjectCosmicCanvas from "../ProjectCosmicCanvas";
 import Reveal from "../Reveal";
-import SpotlightCard from "../SpotlightCard";
 import TiltCard from "../TiltCard";
 import { capabilityShowcases, flagshipProduct } from "@/lib/content";
+import type { ProductDTO } from "@/lib/product";
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+const FALLBACK_PRODUCTS: ProductDTO[] = [
+  {
+    id: "default-bookkeeper",
+    name: flagshipProduct.name,
+    slug: "bookkeeper",
+    eyebrow: flagshipProduct.eyebrow,
+    headlineTop: flagshipProduct.headlineTop,
+    headlineAccent: flagshipProduct.headlineAccent,
+    description: flagshipProduct.description,
+    objective: flagshipProduct.objective,
+    focusTags: flagshipProduct.focusTags,
+    emblemCode: "BK",
+    emblemLabel: "FLAGSHIP FINTECH ECOSYSTEM",
+    primaryCtaLabel: `Discover ${flagshipProduct.name}`,
+    primaryCtaHref: "#contact",
+    secondaryCtaLabel: `Contact Us About ${flagshipProduct.name}`,
+    secondaryCtaHref: "#contact",
+    displayOrder: 1,
+    isActive: true,
+    isFeatured: true,
+  },
+];
 
 export default function Work() {
+  const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PATH}/api/products`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          products?: ProductDTO[];
+        };
+        if (active && data.ok && Array.isArray(data.products)) {
+          setProducts(data.products);
+        }
+      })
+      .catch(() => {
+        // Keep fallback flagship product if API is unavailable
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="products" className="section work">
       <div className="section-glow glow-b" aria-hidden="true" />
       <div className="container">
-        {/* Flagship Product — BOOKKEEPER */}
-        <Reveal className="bookkeeper-wrap">
-          <SpotlightCard className="bookkeeper-card">
-            <div className="bookkeeper-copy">
-              <span className="eyebrow">{flagshipProduct.eyebrow}</span>
-              <div className="bookkeeper-name mono">{flagshipProduct.name}</div>
-              <h2 className="section-title bookkeeper-title">
-                {flagshipProduct.headlineTop}
-                <br />
-                <span className="grad">{flagshipProduct.headlineAccent}</span>
-              </h2>
-              <p className="bookkeeper-desc">{flagshipProduct.description}</p>
-              <p className="bookkeeper-objective">{flagshipProduct.objective}</p>
-
-              <ul className="chip-row" aria-label="BOOKKEEPER focus areas">
-                {flagshipProduct.focusTags.map((tag) => (
-                  <li className="chip" key={tag}>
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="bookkeeper-actions">
-                <a href="#contact" className="btn btn-primary">
-                  Discover BOOKKEEPER
-                  <Icon name="arrowUpRight" size={17} />
-                </a>
-                <a href="#contact" className="btn btn-ghost">
-                  Contact Us About BOOKKEEPER
-                </a>
-              </div>
-            </div>
-
-            <div className="bookkeeper-emblem" aria-hidden="true">
-              <span className="bk-ring bk-ring-outer" />
-              <span className="bk-ring bk-ring-mid" />
-              <span className="bk-ring bk-ring-inner" />
-              <span className="bk-beam" />
-              <span className="bk-core">
-                <span className="mono">BK</span>
-              </span>
-              <span className="bk-label mono">FLAGSHIP FINTECH ECOSYSTEM</span>
-            </div>
-          </SpotlightCard>
-        </Reveal>
+        {/* Dynamic Products */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "clamp(1.75rem, 3.5vw, 2.75rem)",
+          }}
+        >
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
 
         {/* Three Real-Time Cosmic FinTech Capability Showcases */}
         <Reveal className="section-head capabilities-head">

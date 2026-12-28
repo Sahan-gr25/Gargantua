@@ -1,12 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../Icons";
 import Reveal from "../Reveal";
-import { businessAreas, services } from "@/lib/content";
+import { businessAreas, services as defaultServices, type Service } from "@/lib/content";
+import type { ServiceDTO } from "@/lib/service";
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export default function Services() {
   const [open, setOpen] = useState<number>(0);
+  const [items, setItems] = useState<Service[]>(defaultServices);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PATH}/api/services`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          services?: ServiceDTO[];
+        };
+        if (active && data.ok && Array.isArray(data.services)) {
+          setItems(
+            data.services.map((s) => ({
+              icon: s.icon,
+              title: s.title,
+              description: s.description,
+              tags: s.tags,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep default static services if API is unavailable (e.g. static export)
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section id="services" className="section services">
@@ -43,12 +76,12 @@ export default function Services() {
           </div>
 
           <ul className="service-list">
-            {services.map((service, index) => {
+            {items.map((service, index) => {
               const isOpen = open === index;
               const num = String(index + 1).padStart(2, "0");
               return (
                 <li
-                  key={service.title}
+                  key={`${service.title}-${index}`}
                   className={`service-row ${isOpen ? "is-open" : ""}`}
                 >
                   <Reveal delay={Math.min(index, 3) * 45}>
