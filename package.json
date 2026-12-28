@@ -8,14 +8,20 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/contact.test.ts",
+    "test": "tsx --test tests/contact.test.ts tests/admin-auth.test.ts",
+    "seed:admin": "tsx scripts/seed-admin.ts",
     "preview:email": "tsx tests/preview.ts"
   },
   "dependencies": {
+    "@uploadthing/react": "^7.3.3",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.3.1",
+    "mongoose": "^9.13.7",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0",
+    "uploadthing": "^7.7.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

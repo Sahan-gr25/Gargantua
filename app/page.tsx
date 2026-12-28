@@ -12,6 +12,7 @@ import Services from "@/components/sections/Services";
 import Work from "@/components/sections/Work";
 import Process from "@/components/sections/Process";
 import Stack from "@/components/sections/Stack";
+import Team from "@/components/sections/Team";
 import Contact from "@/components/sections/Contact";
 import Footer from "@/components/sections/Footer";
 
@@ -36,6 +37,7 @@ export default function HomePage() {
           <Work />
           <Process />
           <Stack />
+          <Team />
           <Contact />
         </main>
         <Footer />

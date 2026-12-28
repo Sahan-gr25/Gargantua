@@ -15,6 +15,7 @@ export const navLinks = [
   { href: "#services", label: "Services" },
   { href: "#products", label: "Products" },
   { href: "#lab", label: "Lab" },
+  { href: "#team", label: "Team" },
   { href: "#contact", label: "Contact" },
 ];
 
