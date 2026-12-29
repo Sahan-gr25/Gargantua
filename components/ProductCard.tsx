@@ -25,6 +25,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             {product.headlineTop}
             {product.headlineAccent ? (
               <>
+                {" "}
                 <br />
                 <span className="grad">{product.headlineAccent}</span>
               </>

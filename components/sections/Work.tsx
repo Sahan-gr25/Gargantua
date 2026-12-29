@@ -46,7 +46,12 @@ export default function Work() {
           ok?: boolean;
           products?: ProductDTO[];
         };
-        if (active && data.ok && Array.isArray(data.products)) {
+        if (
+          active &&
+          data.ok &&
+          Array.isArray(data.products) &&
+          data.products.length > 0
+        ) {
           setProducts(data.products);
         }
       })

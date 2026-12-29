@@ -167,7 +167,7 @@ export default function Lab() {
     <section id="lab" className="lab" aria-label="Singularity lab">
       <div className="container lab-grid">
         <div className="lab-head">
-          <span className="eyebrow">02 — Singularity lab</span>
+          <span className="eyebrow">02 — Singularity Lab</span>
           <h2 className="section-title">
             Take control of the <span className="grad">singularity.</span>
           </h2>

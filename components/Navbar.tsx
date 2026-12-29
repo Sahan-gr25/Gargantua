@@ -12,6 +12,7 @@ export default function Navbar() {
   const [active, setActive] = useState("");
   const [progress, setProgress] = useState(0);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -73,15 +74,31 @@ export default function Navbar() {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    menuRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
         toggleRef.current?.focus();
       }
+      if (event.key === "Tab") {
+        const links = Array.from(menuRef.current?.querySelectorAll<HTMLElement>("a[href]") ?? []);
+        const controls = [toggleRef.current, ...links].filter((el): el is HTMLElement => el !== null);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
     };
     const onResize = () => {
-      if (window.innerWidth > 960) setOpen(false);
+      // Matches the `max-width: 1080px` breakpoint in globals.css where the
+      // desktop nav links collapse into the mobile drawer.
+      if (window.innerWidth > 1080) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize, { passive: true });
@@ -146,7 +163,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      <div id="mobile-menu" className="nav-mobile" hidden={!open}>
+      <div ref={menuRef} id="mobile-menu" className="nav-mobile" hidden={!open}>
         <nav className="nav-mobile-links" aria-label="Mobile primary">
           {navLinks.map((link, i) => {
             const id = link.href.replace("#", "");

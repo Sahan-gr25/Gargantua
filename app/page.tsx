@@ -29,11 +29,11 @@ export default function HomePage() {
         <Navbar />
         <main id="main" tabIndex={-1}>
           <Hero />
+          <Services />
           <Marquee />
           <About />
           <Identity />
           <Lab />
-          <Services />
           <Work />
           <Process />
           <Stack />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { TeamMemberDTO } from "@/lib/team-member";
 import styles from "./TeamMemberCard.module.css";
 
@@ -44,18 +45,54 @@ function MailIcon() {
 
 export default function TeamMemberCard({ member }: TeamMemberCardProps) {
   const [open, setOpen] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const titleId = `member-modal-${member.slug}`;
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
+    const modal = modalRef.current;
+    const trigger =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    modal?.focus({ preventScroll: true });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !modal) return;
+      const focusables = Array.from(
+        modal.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || active === modal || !modal.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !modal.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open]);
 
@@ -151,6 +188,7 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
             <button
               type="button"
               className={styles.profileBtn}
+              aria-haspopup="dialog"
               onClick={() => setOpen(true)}
             >
               Profile &rarr;
@@ -159,17 +197,22 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
         </div>
       </article>
 
-      {open ? (
-        <div
-          className={styles.modalBackdrop}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`member-modal-${member.slug}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
-          <div className={styles.modal}>
+      {open
+        ? createPortal(
+            <div
+              className={styles.modalBackdrop}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setOpen(false);
+              }}
+            >
+          <div
+            ref={modalRef}
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+          >
             <button
               type="button"
               className={styles.modalClose}
@@ -188,7 +231,7 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
               <div>
                 <span className={styles.deptPill}>{member.department}</span>
                 <h3
-                  id={`member-modal-${member.slug}`}
+                  id={titleId}
                   className={styles.name}
                   style={{ marginTop: "0.55rem", fontSize: "1.55rem" }}
                 >
@@ -254,7 +297,7 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.socialLink}
-                    aria-label="LinkedIn"
+                    aria-label={`${member.fullName} on LinkedIn`}
                   >
                     <LinkedInIcon />
                   </a>
@@ -265,7 +308,7 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.socialLink}
-                    aria-label="GitHub"
+                    aria-label={`${member.fullName} on GitHub`}
                   >
                     <GitHubIcon />
                   </a>
@@ -276,7 +319,7 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.socialLink}
-                    aria-label="Portfolio"
+                    aria-label={`${member.fullName}'s portfolio`}
                   >
                     <GlobeIcon />
                   </a>
@@ -285,21 +328,23 @@ export default function TeamMemberCard({ member }: TeamMemberCardProps) {
                   <a
                     href={`mailto:${member.email}`}
                     className={styles.socialLink}
-                    aria-label="Email"
+                    aria-label={`Email ${member.fullName}`}
                   >
                     <MailIcon />
                   </a>
                 ) : null}
               </div>
               {member.email ? (
-                <a href={`mailto:${member.email}`} className="mono" style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                <a href={`mailto:${member.email}`} className={styles.modalEmail}>
                   {member.email}
                 </a>
               ) : null}
             </div>
           </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

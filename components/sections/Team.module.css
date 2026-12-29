@@ -18,7 +18,7 @@
 }
 
 .filterBtn {
-  height: 36px;
+  min-height: 40px;
   padding: 0 0.95rem;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -48,11 +48,15 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: clamp(1.25rem, 2.5vw, 1.75rem);
 }
 
 .stateBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   padding: 2.25rem;
   border-radius: var(--radius);
   border: 1px solid var(--line);
@@ -60,4 +64,31 @@
   text-align: center;
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+.statePulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--silver);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+  animation: teamStatePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes teamStatePulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statePulse {
+    animation: none;
+  }
 }

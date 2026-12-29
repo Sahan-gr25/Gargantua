@@ -87,17 +87,6 @@ export default function Footer() {
             <p>
               © {new Date().getFullYear()} {site.name}. All rights reserved.
             </p>
-            <p className="footer-credit">
-              Black hole 3D model:{" "}
-              <a
-                href="https://sketchfab.com/3d-models/black-hole-e410da98b1e545ae2acafaaa53587d"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                “Black Hole” by Nestaeric
-              </a>{" "}
-              · CC BY 4.0
-            </p>
           </div>
           <p className="footer-tag">
             {site.slogan} <span aria-hidden="true">✦</span>

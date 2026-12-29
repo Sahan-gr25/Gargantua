@@ -54,7 +54,7 @@ export default function Team() {
         <div className={styles.header}>
           <div className={styles.intro}>
             <Reveal>
-              <span className="eyebrow">06 — Our Team</span>
+              <span className="eyebrow">07 — Our Team</span>
               <h2 className="section-title">
                 The minds engineering{" "}
                 <span className="grad">Gargantua</span>
@@ -67,15 +67,18 @@ export default function Team() {
           </div>
 
           {departments.length > 0 ? (
-            <div className={styles.filters} role="tablist" aria-label="Filter team by department">
+            <div
+              className={styles.filters}
+              role="group"
+              aria-label="Filter team by department"
+            >
               {departments.map((dept) => {
                 const isActive = selectedDepartment === dept;
                 return (
                   <button
                     key={dept}
                     type="button"
-                    role="tab"
-                    aria-selected={isActive}
+                    aria-pressed={isActive}
                     className={`${styles.filterBtn} ${
                       isActive ? styles.filterBtnActive : ""
                     }`}
@@ -89,12 +92,22 @@ export default function Team() {
           ) : null}
         </div>
 
+        <p className="sr-only" role="status" aria-live="polite">
+          {loading
+            ? "Loading team profiles"
+            : `${filtered.length} team ${
+                filtered.length === 1 ? "member" : "members"
+              } shown`}
+        </p>
+
         {loading ? (
-          <div className={styles.stateBox}>Loading team profiles...</div>
+          <div className={styles.stateBox} aria-hidden="true">
+            <span className={styles.statePulse} />
+            Loading team profiles...
+          </div>
         ) : filtered.length === 0 ? (
           <div className={styles.stateBox}>
-            Team profiles will appear here as soon as they are published from the
-            admin console.
+            Our team profiles are coming soon.
           </div>
         ) : (
           <div className={styles.grid}>

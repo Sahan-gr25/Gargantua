@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Confirmation, ContactControls } from "../ContactControls";
 import Icon from "../Icons";
 import Reveal from "../Reveal";
@@ -9,6 +10,36 @@ import { useContactForm } from "../useContactForm";
 export default function Contact() {
   const form = useContactForm("page");
   const { errors, handleSubmit, clearError, fieldProps } = form;
+  const [projectType, setProjectType] = useState("Not sure yet");
+  const [customService, setCustomService] = useState("");
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const resetForm = form.reset;
+  const confirmed = Boolean(form.confirmation);
+
+  function submitInquiry(event: FormEvent<HTMLFormElement>) {
+    const message = messageRef.current;
+    if (customService && projectType === "Other service" && message) {
+      const prefix = `I’d like to discuss ${customService}.`;
+      if (!message.value.startsWith(prefix)) message.value = `${prefix}\n\n${message.value}`;
+    }
+    void handleSubmit(event);
+  }
+
+  useEffect(() => {
+    const selectService = (event: Event) => {
+      const title = (event as CustomEvent<string>).detail;
+      if (typeof title !== "string") return;
+      const known = projectTypes.includes(title);
+      setProjectType(known ? title : "Other service");
+      setCustomService(known ? "" : title);
+      if (confirmed) resetForm();
+      if (!known && messageRef.current && !messageRef.current.value.trim()) {
+        messageRef.current.value = `I’d like to discuss ${title}. `;
+      }
+    };
+    window.addEventListener("gargantua:service-inquiry", selectService);
+    return () => window.removeEventListener("gargantua:service-inquiry", selectService);
+  }, [confirmed, resetForm]);
 
   return (
     <section id="contact" className="section contact">
@@ -16,7 +47,7 @@ export default function Contact() {
       <div className="container">
         <div className="contact-grid">
           <Reveal className="contact-info">
-            <span className="eyebrow">07 — Contact</span>
+            <span className="eyebrow">08 — Contact</span>
             <h2 className="section-title">
               Let&apos;s Build the{" "}
               <span className="grad">Future of Finance.</span>
@@ -80,7 +111,7 @@ export default function Contact() {
           <Reveal delay={120}>
             <div className="card contact-card">
               {form.confirmation ? <Confirmation form={form} /> : (
-                <form method="post" action="/api/contact/" className="contact-form" onSubmit={handleSubmit} noValidate>
+                <form method="post" action="/api/contact/" className="contact-form" onSubmit={submitInquiry} noValidate>
                   <div className="form-row">
                     <div className="field">
                       <label htmlFor="name">Full name</label>
@@ -138,19 +169,26 @@ export default function Contact() {
                     </div>
                     <div className="field">
                       <label htmlFor="projectType">FinTech service / inquiry</label>
-                      <select disabled={!!form.pending} id="projectType" name="projectType" defaultValue={projectTypes[0]}>
+                      <select disabled={!!form.pending} id="projectType" name="projectType"
+                        value={projectType} onChange={(event) => {
+                          setProjectType(event.target.value);
+                          setCustomService("");
+                        }}>
                         {projectTypes.map((type) => (
                           <option key={type} value={type}>
                             {type}
                           </option>
                         ))}
                       </select>
+                      {customService && projectType === "Other service" && (
+                        <p className="field-hint">Selected service: {customService}</p>
+                      )}
                     </div>
                   </div>
 
                   <div className="field">
                     <label htmlFor="budget">Estimated budget</label>
-                    <select disabled={!!form.pending} id="budget" name="budget" defaultValue={budgets[1]}>
+                    <select disabled={!!form.pending} id="budget" name="budget" defaultValue="Not sure yet">
                       {budgets.map((budget) => (
                         <option key={budget} value={budget}>
                           {budget}
@@ -162,6 +200,7 @@ export default function Contact() {
                   <div className="field">
                     <label htmlFor="message">Tell us about your project</label>
                     <textarea readOnly={!!form.pending}
+                    ref={messageRef}
                       id="message"
                       name="message"
                       rows={5}

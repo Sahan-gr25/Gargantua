@@ -11,9 +11,9 @@ export const site = {
 };
 
 export const navLinks = [
-  { href: "#about", label: "About" },
   { href: "#services", label: "Services" },
   { href: "#products", label: "Products" },
+  { href: "#about", label: "About" },
   { href: "#lab", label: "Lab" },
   { href: "#team", label: "Team" },
   { href: "#contact", label: "Contact" },
@@ -212,70 +212,70 @@ export const services: Service[] = [
     icon: "web",
     title: "Accounting Software Development",
     description:
-      "Modern accounting and bookkeeping software designed to simplify financial operations and improve financial accuracy.",
+      "Build bookkeeping tools for recording transactions, managing ledgers, and preparing financial statements.",
     tags: ["Bookkeeping", "General Ledger", "Financial Accuracy"],
   },
   {
     icon: "design",
     title: "Financial Management Systems",
     description:
-      "Intelligent financial systems that help businesses manage and understand their financial activities.",
+      "Bring cash flow, receivables, and payables into one system so your team can track daily finances.",
     tags: ["Cash Flow", "Receivables & Payables", "Control"],
   },
   {
     icon: "cloud",
     title: "Cloud-Based Accounting Solutions",
     description:
-      "Scalable cloud-based financial platforms designed to support accessibility, collaboration, and efficient accounting.",
+      "Give teams access to accounting tools and shared financial information through cloud platforms.",
     tags: ["Cloud Platforms", "Collaboration", "Accessibility"],
   },
   {
     icon: "ai",
     title: "Business Financial Automation",
     description:
-      "Technology solutions designed to streamline repetitive financial processes and reduce manual operational workloads.",
+      "Reduce repetitive work in financial processes such as reconciliation and recurring workflows.",
     tags: ["Workflow Automation", "Reconciliation", "Efficiency"],
   },
   {
     icon: "custom",
     title: "ERP & Financial Management Solutions",
     description:
-      "Integrated enterprise solutions connecting financial operations with broader business management processes.",
+      "Connect finance with wider business operations through integrated ERP systems.",
     tags: ["ERP Systems", "Operations", "Enterprise Finance"],
   },
   {
     icon: "ai",
     title: "Financial Reporting & Analytics",
     description:
-      "Financial reporting and analytical solutions that support informed business decisions.",
+      "Turn financial data into reports and analysis that help your team understand performance.",
     tags: ["Financial Statements", "Analytics", "Decision Support"],
   },
   {
     icon: "web",
     title: "Custom FinTech Software Development",
     description:
-      "Specialized financial technology solutions designed around business and financial industry requirements.",
+      "Develop financial applications around the workflows and requirements of your business.",
     tags: ["FinTech", "Tailored Systems", "Scalability"],
   },
   {
     icon: "custom",
     title: "Software Integration & API Development",
     description:
-      "Reliable integrations connecting financial software, business platforms, and external systems.",
+      "Connect financial software with other business platforms and keep information in sync.",
     tags: ["APIs", "System Integration", "Data Sync"],
   },
   {
     icon: "cloud",
     title: "Database & Financial System Architecture",
     description:
-      "Scalable and reliable technical architecture for financial applications and data systems.",
+      "Plan the databases and system structure that support your financial applications as they grow.",
     tags: ["Data Integrity", "Architecture", "Security"],
   },
   {
     icon: "mobile",
     title: "Software Maintenance & Technical Support",
     description:
-      "Ongoing technical support, maintenance, optimization, and continuous software improvement.",
+      "Keep existing financial software running through maintenance, troubleshooting, and improvements.",
     tags: ["Support", "Optimization", "Continuous Improvement"],
   },
 ];
@@ -446,6 +446,8 @@ export const projectTypes = [
   "Software Integration & API Development",
   "Database & Financial System Architecture",
   "Software Maintenance & Technical Support",
+  "Other service",
+  "Not sure yet",
 ];
 
 export const budgets = [

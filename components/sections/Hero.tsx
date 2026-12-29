@@ -11,25 +11,23 @@ export default function Hero() {
       <div className="container hero-container">
         <div className="hero-inner">
           <span className="eyebrow hero-eyebrow" data-depth="0.3">
-            Financial Technology &amp; Software Innovation
+            Gargantua Software Solutions
           </span>
 
           <h1 data-depth="0.45">
-            Engineering the
+            Accounting &amp; financial
             <br />
-            <span className="grad">Future of Finance.</span>
+            <span className="grad">software, built for you.</span>
           </h1>
 
           <p className="hero-lead" data-depth="0.7">
-            We develop intelligent accounting software, financial management
-            systems, and innovative FinTech solutions that empower businesses
-            and financial professionals to manage their finances with accuracy,
-            confidence, and efficiency.
+            We build accounting systems, automate financial workflows, and
+            connect business platforms for finance teams and growing companies.
           </p>
 
           <div className="hero-actions" data-depth="0.95">
             <a href="#services" className="btn btn-primary">
-              Explore Our Solutions
+              Explore our services
               <span aria-hidden="true">↓</span>
             </a>
             <a href="#products" className="btn btn-ghost">
@@ -60,7 +58,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <a className="scroll-hint" href="#about" aria-label="Scroll down to About section">
+      <a className="scroll-hint" href="#services" aria-label="Scroll down to services">
         <span className="scroll-mouse" aria-hidden="true">
           <span />
         </span>

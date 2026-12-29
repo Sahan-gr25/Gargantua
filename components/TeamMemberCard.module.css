@@ -58,9 +58,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.12) 0%,
-    rgba(0, 0, 0, 0.04) 48%,
-    rgba(14, 15, 18, 0.92) 100%
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(0, 0, 0, 0.02) 52%,
+    rgba(12, 13, 16, 0.82) 100%
   );
   pointer-events: none;
 }
@@ -155,14 +155,31 @@
 }
 
 .footer {
-  margin-top: auto;
-  padding-top: 1.15rem;
   margin-top: 1.25rem;
+  padding-top: 1.15rem;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.modalEmail {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Pin card actions to the bottom of equal-height cards while preserving a minimum gap */
+.body .footer {
+  margin-top: auto;
+}
+
+.body > :nth-last-child(2) {
+  margin-bottom: 1.15rem;
 }
 
 .socials {
@@ -172,8 +189,8 @@
 }
 
 .socialLink {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.03);
@@ -196,8 +213,8 @@
 }
 
 .profileBtn {
-  height: 34px;
-  padding: 0 0.85rem;
+  min-height: 40px;
+  padding: 0 0.95rem;
   border-radius: 999px;
   border: 1px solid var(--line-2);
   background: rgba(255, 255, 255, 0.04);
@@ -238,6 +255,7 @@
   max-width: 720px;
   max-height: min(88dvh, 840px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--radius);
   background: linear-gradient(165deg, rgba(24, 26, 31, 0.98), rgba(11, 12, 15, 0.99));
   border: 1px solid var(--line-2);
@@ -245,12 +263,17 @@
   padding: clamp(1.4rem, 3.5vw, 2.25rem);
 }
 
+.modal:focus,
+.modal:focus-visible {
+  outline: none;
+}
+
 .modalClose {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   border: 1px solid var(--line-2);
   background: rgba(255, 255, 255, 0.04);
