@@ -4,7 +4,9 @@
 name: gargantua
 
 services:
-  web:
+  # Compose adds this name as a DNS alias on every network it joins. Never call
+  # it "web": Book-Keeper's Caddy sends its own visitors to web:3000.
+  gargantua-web:
     build:
       context: .
       args:
