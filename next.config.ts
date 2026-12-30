@@ -8,6 +8,8 @@ const basePath = isGithubPages ? `/${repoName}` : "";
 
 const nextConfig: NextConfig = {
   ...(isGithubPages ? { output: "export" as const, pageExtensions: ["tsx"] } : {}),
+  // The VPS image (see Dockerfile) runs the self-contained server.
+  ...(process.env.STANDALONE === "true" ? { output: "standalone" as const } : {}),
   trailingSlash: true,
   images: { unoptimized: true },
   basePath,
