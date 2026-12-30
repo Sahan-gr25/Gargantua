@@ -1,0 +1,57 @@
+name: Deploy website
+
+# Press "Run workflow" to put Development live.
+# To deploy on every push instead, add:
+#   push:
+#     branches: [Development]
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/Development'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds the three VPS_ secrets and accepts the Development branch only.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Send the code to the server
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$VPS_DEPLOY_KEY" > "$dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$dir/known_hosts"
+          # The key can only run deploy/vps-deploy.sh on the server. It reads the
+          # code from stdin and the commit from the command.
+          git archive --format=tar HEAD | ssh -T -i "$dir/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" \
+            "root@$VPS_HOST" "$GITHUB_SHA"
+
+      - name: Check the live sites
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 https://gargantuasoftwaresolutions.com/ | grep -q 'Gargantua Software Solutions'
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 -o /dev/null https://gargantuasoftwaresolutions.com/api/services/
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 https://bookkeeperfinance.com/ | grep -q 'Book-Keeper'
