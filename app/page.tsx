@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import QuickContact from "@/components/QuickContact";
 import BlackHoleScene from "@/components/BlackHoleScene";
 import IntroOverlay from "@/components/IntroOverlay";
@@ -15,10 +16,21 @@ import Stack from "@/components/sections/Stack";
 import Team from "@/components/sections/Team";
 import Contact from "@/components/sections/Contact";
 import Footer from "@/components/sections/Footer";
+import { structuredData } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
       <BlackHoleScene />
       <IntroOverlay />
       <a className="skip-link" href="#main">

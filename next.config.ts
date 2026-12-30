@@ -10,6 +10,17 @@ const nextConfig: NextConfig = {
   ...(isGithubPages ? { output: "export" as const, pageExtensions: ["tsx"] } : {}),
   // The VPS image (see Dockerfile) runs the self-contained server.
   ...(process.env.STANDALONE === "true" ? { output: "standalone" as const } : {}),
+  // Keep the admin area and raw API data out of search results. Static export
+  // has no server to send headers, and no admin API either.
+  ...(isGithubPages
+    ? {}
+    : {
+        headers: async () =>
+          ["/admin/:path*", "/api/:path*"].map((source) => ({
+            source,
+            headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+          })),
+      }),
   trailingSlash: true,
   images: { unoptimized: true },
   basePath,

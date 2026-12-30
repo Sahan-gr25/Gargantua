@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { seoDescription, seoTitle, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const display = localFont({
@@ -23,17 +24,13 @@ const mono = localFont({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://sahan-gr25.github.io/Gargantua";
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Gargantua Software Solutions | Engineering the Future of Finance",
+    default: seoTitle,
     template: "%s | Gargantua Software Solutions",
   },
-  description:
-    "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
+  description: seoDescription,
   keywords: [
     "FinTech Software Development",
     "Accounting Software",
@@ -48,25 +45,23 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Gargantua Software Solutions",
-    title: "Gargantua Software Solutions | Engineering the Future of Finance",
-    description:
-      "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
+    title: seoTitle,
+    description: seoDescription,
     url: "/",
     images: [
       {
-        url: "/brand/gargantua-logo-full.png?v=3",
-        width: 728,
-        height: 246,
-        alt: "Gargantua Software Solutions",
+        url: "/brand/social-preview.png",
+        width: 1200,
+        height: 630,
+        alt: "Gargantua Software Solutions: accounting and financial software, built for you.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Gargantua Software Solutions | Engineering the Future of Finance",
-    description:
-      "Gargantua Software Solutions is a specialized FinTech company developing accounting software, financial management systems, financial automation, and innovative financial technology solutions.",
-    images: ["/brand/gargantua-logo-full.png?v=3"],
+    title: seoTitle,
+    description: seoDescription,
+    images: ["/brand/social-preview.png"],
   },
 };
 
