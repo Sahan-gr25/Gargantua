@@ -17,3 +17,6 @@ npm-debug.log*
 !.env.example
 /email-preview.html
 .vercel
+
+# server settings
+production.env

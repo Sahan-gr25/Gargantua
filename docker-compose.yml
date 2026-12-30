@@ -1,0 +1,28 @@
+# Runs the website on the VPS. Lives in /opt/gargantua next to production.env.
+# No published ports: the site is only reachable from inside the server until
+# it is connected to the existing Caddy.
+name: gargantua
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: https://gargantuasoftwaresolutions.com
+    image: gargantua-web
+    container_name: gargantua-web
+    restart: unless-stopped
+    env_file:
+      - path: ./production.env
+        format: raw
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

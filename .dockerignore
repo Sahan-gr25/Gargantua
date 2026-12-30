@@ -7,3 +7,5 @@ node_modules
 .vercel
 *.md
 tests
+production.env
+docker-compose.yml
