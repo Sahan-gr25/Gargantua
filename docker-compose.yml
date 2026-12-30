@@ -1,6 +1,6 @@
 # Runs the website on the VPS. Lives in /opt/gargantua next to production.env.
-# No published ports: the site is only reachable from inside the server until
-# it is connected to the existing Caddy.
+# No published ports: Book-Keeper's Caddy serves the domain and reaches this
+# container over the shared bookkeeper_edge network.
 name: gargantua
 
 services:
@@ -26,3 +26,13 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+    networks:
+      default:
+      edge:
+        # Fixed, so it can't take the address reserved for Caddy.
+        ipv4_address: 172.31.0.20
+
+networks:
+  edge:
+    external: true
+    name: bookkeeper_edge
