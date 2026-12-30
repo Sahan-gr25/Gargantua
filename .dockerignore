@@ -1,0 +1,11 @@
+.git
+.github
+.next
+out
+node_modules
+.env*
+.vercel
+*.md
+tests
+production.env
+docker-compose.yml

@@ -1,0 +1,40 @@
+# Runs the website on the VPS. Lives in /opt/gargantua next to production.env.
+# No published ports: Book-Keeper's Caddy serves the domain and reaches this
+# container over the shared bookkeeper_edge network.
+name: gargantua
+
+services:
+  # Compose adds this name as a DNS alias on every network it joins. Never call
+  # it "web": Book-Keeper's Caddy sends its own visitors to web:3000.
+  gargantua-web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: https://gargantuasoftwaresolutions.com
+    image: gargantua-web
+    container_name: gargantua-web
+    restart: unless-stopped
+    env_file:
+      - path: ./production.env
+        format: raw
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      default:
+      edge:
+        # Fixed, so it can't take the address reserved for Caddy.
+        ipv4_address: 172.31.0.20
+
+networks:
+  edge:
+    external: true
+    name: bookkeeper_edge
