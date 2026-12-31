@@ -140,7 +140,7 @@ export default function About() {
 
           <div className="container manifesto-inner">
             <header className="manifesto-top">
-              <span className="eyebrow">01 — About Gargantua</span>
+              <span className="eyebrow">03 — About Gargantua</span>
               <p className="manifesto-note">{aboutSummary}</p>
             </header>
 
