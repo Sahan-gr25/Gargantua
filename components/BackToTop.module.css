@@ -1,0 +1,70 @@
+.button {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  /* Stacked just above the default Let's Talk widget (67px tall + gap). */
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 83px);
+  z-index: 105;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(213, 215, 218, 0.42);
+  background: rgba(12, 13, 16, 0.82);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #f3f4f6;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 1px rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition:
+    opacity 0.22s ease,
+    visibility 0.22s ease,
+    transform 0.22s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.button:hover {
+  background: rgba(28, 30, 35, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.button:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+:global(body:has(.intro-screen, .nav.is-open)) .button {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 640px), (max-height: 520px) {
+  .button {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 79px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

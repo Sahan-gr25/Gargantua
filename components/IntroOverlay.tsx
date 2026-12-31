@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   INTRO_DURATION,
   INTRO_HANDOFF_TIME,
+  INTRO_SESSION_KEY,
   sceneControls,
 } from "@/lib/sceneControls";
 
@@ -42,12 +43,28 @@ export default function IntroOverlay() {
   const handoffRef = useRef(false);
   const readyRef = useRef(false);
   const wasReloadRef = useRef(false);
+  const startedRef = useRef(false);
 
   const hubbleCraftRef = useRef<HTMLDivElement>(null);
   const hubbleTrailRef = useRef<SVGPathElement>(null);
   const hubbleDotRef = useRef<SVGCircleElement>(null);
   const skipBtnRef = useRef<HTMLButtonElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLSpanElement>(null);
+  const progressPctRef = useRef<HTMLSpanElement>(null);
   const [hubbleHidden, setHubbleHidden] = useState(false);
+
+  const updateProgress = useCallback((progress: number) => {
+    const p = Math.min(Math.max(progress, 0), 1);
+    const pct = Math.round(p * 100);
+    if (progressFillRef.current) {
+      progressFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+    }
+    if (progressPctRef.current) {
+      progressPctRef.current.textContent = `${pct}%`;
+    }
+    progressBarRef.current?.setAttribute("aria-valuenow", String(pct));
+  }, []);
 
   const updateHubblePose = useCallback((progress: number) => {
     const p = Math.min(Math.max(progress, 0), 1);
@@ -134,6 +151,7 @@ export default function IntroOverlay() {
       sceneControls.introActive = false;
 
       updateHubblePose(1);
+      updateProgress(1);
 
       // Unlock scroll, flush layout, and guarantee fresh/reloaded visits land at Hero (y = 0)
       document.documentElement.classList.remove("intro-locked");
@@ -149,7 +167,7 @@ export default function IntroOverlay() {
         setPhase("done");
       }, LEAVE_DURATION_MS);
     },
-    [restoreScrollTarget, updateHubblePose]
+    [restoreScrollTarget, updateHubblePose, updateProgress]
   );
 
   useEffect(() => {
@@ -193,6 +211,44 @@ export default function IntroOverlay() {
       return;
     }
 
+    // The intro plays once per browser session; repeat visits/loads skip straight to the site.
+    // startedRef guards React StrictMode's dev double-effect from seeing its own key.
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
+    } catch {
+      /* Storage can be unavailable in private mode — fall back to showing the intro. */
+    }
+    if (alreadySeen && !startedRef.current) {
+      finishedRef.current = true;
+      sceneControls.introSkipped = true;
+      sceneControls.introElapsed = INTRO_DURATION;
+      sceneControls.introProgress = 1;
+      sceneControls.introActive = false;
+      document.documentElement.classList.remove("intro-locked");
+      document.body.classList.remove("intro-active");
+      document.body.style.overflow = "";
+      if (reloaded) {
+        forceScrollTop();
+        requestAnimationFrame(() => {
+          forceScrollTop();
+          window.dispatchEvent(new Event("gargantua:hero-reset"));
+          (window as Window & { __GARGANTUA_RELOAD_LOCK?: boolean }).__GARGANTUA_RELOAD_LOCK = false;
+        });
+      } else if (window.location.hash.length > 1) {
+        restoreScrollTarget();
+      }
+      setPhase("done");
+      return;
+    }
+
+    startedRef.current = true;
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    } catch {
+      /* Ignore blocked storage. */
+    }
+
     const hasDeepLink = !reloaded && window.location.hash.length > 1;
     if (!hasDeepLink) {
       // Prevent browser scroll restoration from jumping back to previous section
@@ -211,6 +267,7 @@ export default function IntroOverlay() {
     sceneControls.introProgress = 0;
     sceneControls.introSkipped = false;
     updateHubblePose(0);
+    updateProgress(0);
 
     document.documentElement.classList.add("intro-locked");
     document.body.classList.add("intro-active");
@@ -227,6 +284,7 @@ export default function IntroOverlay() {
       }
 
       updateHubblePose(progress);
+      updateProgress(progress);
 
       if (elapsed >= INTRO_HANDOFF_TIME && !handoffRef.current) {
         handoffRef.current = true;
@@ -261,25 +319,45 @@ export default function IntroOverlay() {
         if (acc < INTRO_DURATION) fallbackRaf = requestAnimationFrame(step);
       };
       fallbackRaf = requestAnimationFrame(step);
-    }, 1800);
+    }, 1200);
+
+    // Move keyboard focus to the single actionable control inside the overlay.
+    const focusRaf = requestAnimationFrame(() => {
+      skipBtnRef.current?.focus({ preventScroll: true });
+    });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         completeIntro(true);
+        return;
+      }
+      if (e.key === "Tab") {
+        // Keep focus inside the intro overlay while it is covering the site.
+        e.preventDefault();
+        skipBtnRef.current?.focus({ preventScroll: true });
       }
     };
+    // Click/tap/scroll anywhere skips immediately instead of forcing users to wait.
+    const skipOnInteraction = () => completeIntro(true);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", skipOnInteraction, { passive: true });
+    window.addEventListener("touchstart", skipOnInteraction, { passive: true });
+    window.addEventListener("wheel", skipOnInteraction, { passive: true });
 
     return () => {
       sceneControls.onIntroFrame = null;
       window.clearTimeout(fallbackCheck);
+      cancelAnimationFrame(focusRaf);
       if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", skipOnInteraction);
+      window.removeEventListener("touchstart", skipOnInteraction);
+      window.removeEventListener("wheel", skipOnInteraction);
       document.documentElement.classList.remove("intro-locked");
       document.body.classList.remove("intro-active");
       document.body.style.overflow = "";
     };
-  }, [completeIntro, updateHubblePose]);
+  }, [completeIntro, updateHubblePose, updateProgress, restoreScrollTarget]);
 
   if (phase === "done") return null;
 
@@ -400,10 +478,28 @@ export default function IntroOverlay() {
       </div>
 
       <div className="intro-bottomline">
-        <span className="intro-loading mono">
-          <i aria-hidden="true" />
-          {statusText}
-        </span>
+        <div className="intro-status">
+          <span className="intro-loading mono">
+            <i aria-hidden="true" />
+            {statusText}
+          </span>
+          <div
+            ref={progressBarRef}
+            className={`intro-progress mono${sceneReady ? "" : " is-loading"}`}
+            role="progressbar"
+            aria-label="Intro loading progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={0}
+          >
+            <span className="intro-progress-track" aria-hidden="true">
+              <span ref={progressFillRef} className="intro-progress-fill" />
+            </span>
+            <span ref={progressPctRef} className="intro-progress-pct" aria-hidden="true">
+              0%
+            </span>
+          </div>
+        </div>
         <button
           ref={skipBtnRef}
           className="intro-skip mono"

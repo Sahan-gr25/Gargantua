@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { seoDescription, seoTitle, siteUrl } from "@/lib/seo";
+import { INTRO_SESSION_KEY } from "@/lib/sceneControls";
 import "./globals.css";
 
 const display = localFont({
@@ -76,11 +77,20 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${body.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var e=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var r=e?e.type==="reload":(performance.navigation&&performance.navigation.type===1);if(r){if("scrollRestoration"in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);window.__GARGANTUA_RELOAD=true;window.__GARGANTUA_RELOAD_LOCK=true;var z=function(){if(window.__GARGANTUA_RELOAD_LOCK){document.documentElement.scrollTop=0;if(document.body)document.body.scrollTop=0;window.scrollTo(0,0);}};z();document.addEventListener("DOMContentLoaded",z,{once:true});window.addEventListener("load",z,{once:true});window.addEventListener("pageshow",z,{once:true});}}catch(_){}})();`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(sessionStorage.getItem(${JSON.stringify(INTRO_SESSION_KEY)})==="1"){document.documentElement.classList.add("intro-seen");}}catch(_){}})();`,
           }}
         />
         <link

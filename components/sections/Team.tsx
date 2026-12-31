@@ -4,9 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import Reveal from "@/components/Reveal";
 import TeamMemberCard from "@/components/TeamMemberCard";
 import type { TeamMemberDTO } from "@/lib/team-member";
+import { TEAM_STATUS_EVENT, type TeamStatusDetail } from "@/lib/team-status";
 import styles from "./Team.module.css";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+function reportTeamStatus(hasTeam: boolean) {
+  window.dispatchEvent(
+    new CustomEvent<TeamStatusDetail>(TEAM_STATUS_EVENT, { detail: { hasTeam } })
+  );
+}
 
 export default function Team() {
   const [members, setMembers] = useState<TeamMemberDTO[]>([]);
@@ -15,6 +22,13 @@ export default function Team() {
 
   useEffect(() => {
     let active = true;
+    let reported = false;
+    const report = (hasTeam: boolean) => {
+      if (!active || reported) return;
+      reported = true;
+      reportTeamStatus(hasTeam);
+    };
+
     fetch(`${BASE_PATH}/api/team`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return;
@@ -24,13 +38,17 @@ export default function Team() {
         };
         if (active && data.ok && Array.isArray(data.members)) {
           setMembers(data.members);
+          report(data.members.length > 0);
         }
       })
       .catch(() => {
-        // Gracefully handle offline / static export mode
+        report(false);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          report(false);
+        }
       });
 
     return () => {
@@ -47,6 +65,10 @@ export default function Team() {
     if (selectedDepartment === "All") return members;
     return members.filter((m) => m.department === selectedDepartment);
   }, [members, selectedDepartment]);
+
+  // Don't publish an empty "coming soon" placeholder: hide the whole section
+  // (and its nav links via TEAM_STATUS_EVENT) until real team members exist.
+  if (loading || members.length === 0) return null;
 
   return (
     <section id="team" className="section">
@@ -93,29 +115,16 @@ export default function Team() {
         </div>
 
         <p className="sr-only" role="status" aria-live="polite">
-          {loading
-            ? "Loading team profiles"
-            : `${filtered.length} team ${
-                filtered.length === 1 ? "member" : "members"
-              } shown`}
+          {`${filtered.length} team ${
+            filtered.length === 1 ? "member" : "members"
+          } shown`}
         </p>
 
-        {loading ? (
-          <div className={styles.stateBox} aria-hidden="true">
-            <span className={styles.statePulse} />
-            Loading team profiles...
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className={styles.stateBox}>
-            Our team profiles are coming soon.
-          </div>
-        ) : (
-          <div className={styles.grid}>
-            {filtered.map((member) => (
-              <TeamMemberCard key={member.id} member={member} />
-            ))}
-          </div>
-        )}
+        <div className={styles.grid}>
+          {filtered.map((member) => (
+            <TeamMemberCard key={member.id} member={member} />
+          ))}
+        </div>
       </div>
     </section>
   );

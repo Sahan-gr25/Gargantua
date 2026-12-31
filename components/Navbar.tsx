@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Logo from "./Logo";
 import { navLinks, site } from "@/lib/content";
-
-const SECTION_IDS = navLinks.map((link) => link.href.replace("#", ""));
+import { useTeamAvailability } from "./useTeamAvailability";
 
 export default function Navbar() {
+  const hasTeam = useTeamAvailability();
+  const visibleLinks = useMemo(
+    () => (hasTeam ? navLinks : navLinks.filter((link) => link.href !== "#team")),
+    [hasTeam]
+  );
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
@@ -51,9 +55,9 @@ export default function Navbar() {
 
   /* Scroll-spy: highlight the section currently in view */
   useEffect(() => {
-    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
+    const sections = visibleLinks
+      .map((link) => document.getElementById(link.href.replace("#", "")))
+      .filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
 
     const io = new IntersectionObserver(
@@ -66,7 +70,7 @@ export default function Navbar() {
     );
     sections.forEach((section) => io.observe(section));
     return () => io.disconnect();
-  }, []);
+  }, [visibleLinks]);
 
   /* Full-screen mobile menu: Escape closes + restores focus, body scroll locks,
      and the menu closes itself if the viewport grows to desktop size */
@@ -126,7 +130,7 @@ export default function Navbar() {
         </a>
 
         <nav className="nav-links" aria-label="Primary">
-          {navLinks.map((link) => {
+          {visibleLinks.map((link) => {
             const id = link.href.replace("#", "");
             const isActive = active === id;
             return (
@@ -165,7 +169,7 @@ export default function Navbar() {
 
       <div ref={menuRef} id="mobile-menu" className="nav-mobile" hidden={!open}>
         <nav className="nav-mobile-links" aria-label="Mobile primary">
-          {navLinks.map((link, i) => {
+          {visibleLinks.map((link, i) => {
             const id = link.href.replace("#", "");
             return (
               <a
@@ -189,7 +193,7 @@ export default function Navbar() {
           <a
             href="#contact"
             className="btn btn-primary btn-block"
-            style={{ "--i": navLinks.length } as CSSProperties}
+            style={{ "--i": visibleLinks.length } as CSSProperties}
             onClick={close}
           >
             Contact us

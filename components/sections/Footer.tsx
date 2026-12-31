@@ -1,6 +1,7 @@
 import Icon from "../Icons";
 import Logo from "../Logo";
-import { navLinks, services, site } from "@/lib/content";
+import FooterExploreLinks from "../FooterExploreLinks";
+import { services, site } from "@/lib/content";
 
 export default function Footer() {
   return (
@@ -40,13 +41,7 @@ export default function Footer() {
 
           <div className="footer-col">
             <h4 className="mono">Explore</h4>
-            <ul>
-              {navLinks.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href}>{link.label}</a>
-                </li>
-              ))}
-            </ul>
+            <FooterExploreLinks />
           </div>
 
           <div className="footer-col">

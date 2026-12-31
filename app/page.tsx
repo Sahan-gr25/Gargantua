@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import QuickContact from "@/components/QuickContact";
+import BackToTop from "@/components/BackToTop";
 import BlackHoleScene from "@/components/BlackHoleScene";
 import IntroOverlay from "@/components/IntroOverlay";
 import ScrollFX from "@/components/ScrollFX";
@@ -51,6 +52,7 @@ export default function HomePage() {
         <Footer />
       </div>
       <QuickContact />
+      <BackToTop />
     </>
   );
 }

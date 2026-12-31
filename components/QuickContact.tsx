@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { Confirmation, ContactControls } from "./ContactControls";
 import { useContactForm } from "./useContactForm";
 import styles from "./QuickContact.module.css";
@@ -33,10 +33,56 @@ export default function QuickContact() {
   const moved = useRef(false);
   const [position, setPosition] = useState(home);
   const [open, setOpen] = useState(false);
+  const [dockedHidden, setDockedHidden] = useState(true);
   const form = useContactForm("widget");
   const { errors, clearError, fieldProps } = form;
 
   useLayoutEffect(() => setPosition(readPosition()), []);
+
+  // Keep the floating contact button out of the way: hidden over the Hero,
+  // the main Contact section and the Footer so it never covers key content/CTAs.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      setDockedHidden(false);
+      return;
+    }
+    const targets = [
+      { key: "hero", el: document.querySelector<HTMLElement>(".hero") },
+      { key: "contact", el: document.querySelector<HTMLElement>("#contact") },
+      { key: "footer", el: document.querySelector<HTMLElement>("footer.footer") },
+    ].filter((t): t is { key: string; el: HTMLElement } => t.el !== null);
+    if (targets.length === 0) {
+      setDockedHidden(false);
+      return;
+    }
+    // Assume the hero occupies the first screen until observers report in.
+    const visible: Record<string, boolean> = { hero: true, contact: false, footer: false };
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const key = (entry.target as HTMLElement).dataset.quickZone;
+          if (key) visible[key] = entry.isIntersecting;
+        });
+        setDockedHidden(Boolean(visible.hero || visible.contact || visible.footer));
+      },
+      { threshold: 0 }
+    );
+    targets.forEach(({ key, el }) => {
+      el.dataset.quickZone = key;
+      io.observe(el);
+    });
+    return () => {
+      io.disconnect();
+      targets.forEach(({ el }) => {
+        delete el.dataset.quickZone;
+      });
+    };
+  }, []);
+
+  // If the user scrolls into a hidden zone while the dialog is open, close it.
+  useEffect(() => {
+    if (dockedHidden && open) panel.current?.close();
+  }, [dockedHidden, open]);
 
   // A tap immediately after dragging may produce pointerup without a click.
   // Handle touch on release and suppress the delayed compatibility click.
@@ -122,11 +168,12 @@ export default function QuickContact() {
       <button
         ref={trigger}
         type="button"
-        className={styles.launch}
+        className={`${styles.launch}${dockedHidden ? ` ${styles.isHidden}` : ""}`}
         aria-label="Let's Talk – Quick contact"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="quick-contact"
+        tabIndex={dockedHidden ? -1 : undefined}
         style={{
           left: position.x * 100 + "%",
           top: position.y * 100 + "%",

@@ -7,8 +7,9 @@
 
 import type { QualityMode, QualityTier } from "./graphicsQuality";
 
-export const INTRO_DURATION = 5.0; // 5-second countdown
-export const INTRO_HANDOFF_TIME = 4.05; // transition caption to "A new universe is coming online."
+export const INTRO_DURATION = 2.6; // short cinematic intro countdown (was 5.0)
+export const INTRO_HANDOFF_TIME = 1.9; // transition caption to "A new universe is coming online."
+export const INTRO_SESSION_KEY = "gargantua.intro.seen.v1"; // shown once per browser session
 
 export type IntroFrameListener = (state: {
   elapsed: number;

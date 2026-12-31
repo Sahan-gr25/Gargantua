@@ -31,7 +31,13 @@
   -webkit-touch-callout: none;
   pointer-events: auto;
   filter: drop-shadow(0 3px 6px #000b);
-  transition: filter .18s;
+  transition: filter .18s, opacity .22s ease, visibility .22s ease;
+}
+
+.launch.isHidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .launch img {
@@ -134,7 +140,6 @@
 
 @media (max-width: 640px), (max-height: 520px) {
   .area { --gap: 12px; }
-  .launch { width: min(114px, 100%); }
   .panel { padding: 14px 16px; }
   .panel input, .panel textarea { font-size: 16px; }
 }

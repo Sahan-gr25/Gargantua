@@ -413,14 +413,14 @@ ol[class] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0.65rem 1.15rem;
+  min-height: 46px;
+  padding: 0.7rem 1.25rem;
   border-radius: 999px;
   border: 1px solid rgba(192, 192, 192, 0.36);
   background: rgba(16, 17, 20, 0.7);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   letter-spacing: 0.16em;
   color: var(--polished);
   cursor: pointer;
@@ -440,6 +440,68 @@ ol[class] {
 .intro-skip span {
   margin-left: 0.45rem;
   color: var(--silver);
+}
+
+.intro-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.intro-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: clamp(180px, 26vw, 300px);
+  max-width: 46vw;
+}
+
+.intro-progress-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.intro-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--muted-base), var(--silver), var(--white));
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+}
+
+.intro-progress.is-loading .intro-progress-track {
+  overflow: hidden;
+}
+
+.intro-progress.is-loading .intro-progress-fill {
+  width: 34%;
+  transform: translateX(-120%);
+  animation: introProgressIndeterminate 1.2s ease-in-out infinite;
+}
+
+.intro-progress-pct {
+  flex: 0 0 auto;
+  min-width: 3.2ch;
+  text-align: right;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--silver);
+}
+
+@keyframes introProgressIndeterminate {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(320%);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -550,6 +612,16 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* Repeat visits in the same session: skip the intro overlay before hydration */
+html.intro-seen .intro-screen {
+  display: none !important;
+}
+html.intro-seen .site {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 .cursor-glow {
@@ -4425,8 +4497,20 @@ body:has(.intro-screen:not(.is-leaving)) .site {
   }
   .intro-loading {
     max-width: 9rem;
-    font-size: 0.54rem;
+    font-size: 0.6rem;
     line-height: 1.5;
+  }
+  .intro-skip {
+    min-height: 48px;
+    padding: 0.75rem 1.15rem;
+    font-size: 0.72rem;
+  }
+  .intro-progress {
+    width: clamp(140px, 38vw, 210px);
+    max-width: 46vw;
+  }
+  .intro-progress-pct {
+    font-size: 0.62rem;
   }
 
   .section {
