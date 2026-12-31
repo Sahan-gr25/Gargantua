@@ -35,7 +35,7 @@ export default function Process() {
       <div className="section-glow glow-a" aria-hidden="true" />
       <div className="container process-layout">
         <div className="process-intro">
-          <span className="eyebrow">05 — Engineering Process</span>
+          <span className="eyebrow">04 — Engineering Process</span>
           <h2 className="section-title">
             Disciplined financial{" "}
             <span className="grad">software delivery</span>

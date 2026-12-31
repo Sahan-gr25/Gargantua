@@ -4,8 +4,8 @@ export const site = {
   slogan: "Engineering the Future of Finance.",
   industry: "Financial Technology (FinTech)",
   positioning: "Specialized Financial Software & Technology Company",
-  email: "hello@gargantua.dev",
-  phone: "+94 77 123 4567",
+  email: "gargantualka@gmail.com",
+  phone: "0773113931",
   location: "Colombo, Sri Lanka — working worldwide",
   github: "https://github.com/Sahan-gr25",
 };
@@ -14,7 +14,6 @@ export const navLinks = [
   { href: "#services", label: "Services" },
   { href: "#products", label: "Products" },
   { href: "#about", label: "About" },
-  { href: "#lab", label: "Lab" },
   { href: "#team", label: "Team" },
   { href: "#contact", label: "Contact" },
 ];

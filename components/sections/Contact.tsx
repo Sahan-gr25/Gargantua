@@ -47,7 +47,7 @@ export default function Contact() {
       <div className="container">
         <div className="contact-grid">
           <Reveal className="contact-info">
-            <span className="eyebrow">08 — Contact</span>
+            <span className="eyebrow">06 — Contact</span>
             <h2 className="section-title">
               Let&apos;s Build the{" "}
               <span className="grad">Future of Finance.</span>

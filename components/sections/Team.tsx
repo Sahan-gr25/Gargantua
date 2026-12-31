@@ -54,7 +54,7 @@ export default function Team() {
         <div className={styles.header}>
           <div className={styles.intro}>
             <Reveal>
-              <span className="eyebrow">07 — Our Team</span>
+              <span className="eyebrow">05 — Our Team</span>
               <h2 className="section-title">
                 The minds engineering{" "}
                 <span className="grad">Gargantua</span>

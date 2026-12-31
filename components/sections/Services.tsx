@@ -31,7 +31,7 @@ export default function Services() {
       <div className="container">
         <header className="directory-heading">
           <div>
-            <span className="eyebrow">Our services</span>
+            <span className="eyebrow">01 — Our Services</span>
             <h2 className="section-title">What we can build for you</h2>
           </div>
           <p className="section-lead">

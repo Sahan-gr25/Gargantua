@@ -83,7 +83,7 @@ export default function Work() {
 
         {/* Three Real-Time Cosmic FinTech Capability Showcases */}
         <Reveal className="section-head capabilities-head">
-          <span className="eyebrow">04 — FinTech Capabilities</span>
+          <span className="eyebrow">02 — FinTech Capabilities</span>
           <h2 className="section-title">
             Powering Finance <span className="grad">Through Technology</span>
           </h2>
