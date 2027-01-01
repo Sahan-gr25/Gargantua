@@ -24,6 +24,7 @@ export const structuredData = {
       logo: `${siteUrl}/brand/gargantua-logo-square.png`,
       description: seoDescription,
       slogan: site.slogan,
+      sameAs: [site.linkedin, site.facebook],
       address: {
         "@type": "PostalAddress",
         addressLocality: "Colombo",

@@ -21,13 +21,31 @@ export default function Footer() {
             </p>
             <div className="footer-socials">
               <a
-                href={site.github}
+                href={site.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="social-link"
-                aria-label="Gargantua on GitHub"
+                aria-label="Gargantua on LinkedIn"
               >
-                <Icon name="github" size={19} />
+                <Icon name="linkedin" size={19} />
+              </a>
+              <a
+                href={site.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-link"
+                aria-label="Gargantua on Facebook"
+              >
+                <Icon name="facebook" size={19} />
+              </a>
+              <a
+                href={site.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-link"
+                aria-label="Chat with Gargantua on WhatsApp"
+              >
+                <Icon name="whatsapp" size={18} />
               </a>
               <a
                 href={`mailto:${site.email}`}

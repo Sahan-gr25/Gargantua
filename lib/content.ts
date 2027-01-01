@@ -7,7 +7,9 @@ export const site = {
   email: "gargantualka@gmail.com",
   phone: "0773113931",
   location: "Colombo, Sri Lanka — working worldwide",
-  github: "https://github.com/Sahan-gr25",
+  linkedin: "https://www.linkedin.com/company/gargantua-software-solutions/",
+  facebook: "https://www.facebook.com/profile.php?id=61597928806934",
+  whatsapp: "https://wa.me/94773113931",
 };
 
 export const navLinks = [

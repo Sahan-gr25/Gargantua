@@ -1,8 +1,8 @@
 .button {
   position: fixed;
   right: max(22px, env(safe-area-inset-right));
-  /* Stacked just above the default Let's Talk widget (67px tall + gap). */
-  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 83px);
+  /* Stacked just above the floating WhatsApp button (52px tall + gap). */
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 64px);
   z-index: 105;
   display: grid;
   place-items: center;
@@ -59,7 +59,7 @@
 @media (max-width: 640px), (max-height: 520px) {
   .button {
     right: max(12px, env(safe-area-inset-right));
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 79px);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px);
   }
 }
 

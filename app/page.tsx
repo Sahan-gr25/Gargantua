@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import QuickContact from "@/components/QuickContact";
+import WhatsAppButton from "@/components/WhatsAppButton";
 import BackToTop from "@/components/BackToTop";
 import BlackHoleScene from "@/components/BlackHoleScene";
 import IntroOverlay from "@/components/IntroOverlay";
@@ -51,7 +51,7 @@ export default function HomePage() {
         </main>
         <Footer />
       </div>
-      <QuickContact />
+      <WhatsAppButton />
       <BackToTop />
     </>
   );
